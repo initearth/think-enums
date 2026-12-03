@@ -172,14 +172,7 @@ trait EnumEnhance
      */
     public static function guess(int|string $key): static
     {
-        if (is_string($key)) {
-            $case = self::tryFromName($key);
-            if ($case !== null) {
-                return $case;
-            }
-        }
-
-        return self::fromValue($key);
+        return self::tryGuess($key) ?? self::fromValue($key);
     }
 
     public static function tryResolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): ?static
@@ -201,11 +194,11 @@ trait EnumEnhance
             throw new \ValueError("Name must be a string for enum \"" . static::class . '"');
         }
 
-        $case = self::tryResolve($key, $mode);
-        if ($case !== null) {
-            return $case;
-        }
+        return self::tryResolve($key, $mode) ?? self::resolveFailure($key, $mode);
+    }
 
+    private static function resolveFailure(int|string $key, ResolveMode $mode): never
+    {
         if ($mode !== ResolveMode::NAME && self::hasAmbiguousValue($key)) {
             throw DuplicateValueException::forValue(static::class, $key);
         }
@@ -259,7 +252,17 @@ trait EnumEnhance
     }
 
     /**
+     * 用 i:/s: 前缀区分整数与字符串 backing value，避免 PHP 数组键转型。
+     */
+    public static function valueKey(int|string $value): string
+    {
+        return EnumIndex::valueKey($value);
+    }
+
+    /**
      * 按值建立 case 映射。歧义值会被跳过；纯数字字符串键会被 PHP 转为整数。
+     *
+     * 需要保留值类型时改用 mapByValueKey()。
      *
      * @return array<int|string, static>
      */
@@ -273,6 +276,29 @@ trait EnumEnhance
         foreach ($cases as $case) {
             if (!$index->hasDuplicateValue($case->value)) {
                 $result[$case->value] = $case;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * 按带类型的值键建立 case 映射，数字字符串不会被转为整数键。
+     *
+     * 键格式与 valueKey() 一致（'i:1' 或 's:1'）；歧义值会被跳过。
+     *
+     * @return array<string, static>
+     */
+    public static function mapByValueKey(): array
+    {
+        $index = EnumIndex::forClass(static::class);
+        $result = [];
+
+        /** @var list<static> $cases */
+        $cases = $index->cases;
+        foreach ($cases as $case) {
+            if (!$index->hasDuplicateValue($case->value)) {
+                $result[self::valueKey($case->value)] = $case;
             }
         }
 

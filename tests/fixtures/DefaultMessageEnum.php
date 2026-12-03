@@ -12,9 +12,10 @@ enum DefaultMessageEnum: int
 
     case READY = 1;
     case FAILED = 2;
+    case GROUP = 3;
 
     public static function defaultMessages(string $group = 'enums'): array
     {
-        return ['READY' => '就绪', 'FAILED' => '失败'];
+        return ['READY' => '就绪', 'FAILED' => '失败', 'GROUP' => $group];
     }
 }

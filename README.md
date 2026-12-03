@@ -79,9 +79,34 @@ return [
 ];
 ```
 
-键格式为 `<枚举短类名> => [<case name> => 文案]`，大小写不敏感。语言集由 ThinkPHP 的 `Lang::getLangSet()` 决定，`?lang=en`、请求头、Cookie 等语言侦测机制沿用 ThinkPHP 自身配置。
+键格式为 `<枚举类名> => [<case name> => 文案]`，大小写不敏感。优先按完整类名匹配，未命中时回退到短类名：
 
-`EnumI18n` 会在首次读取时懒加载对应文件并缓存；切换语言集后自动使用新文件。调用 `clear()` 可重置实例缓存，`EnumService` 默认在 `HttpEnd` 时清理，避免常驻进程跨请求污染。
+```php
+// lang/zh-cn/enums.php
+use App\Enums\UserType;
+
+return [
+    UserType::class => ['ADMINISTRATOR' => '管理员'], // 完整类名，推荐
+    'LegacyType'    => ['ACTIVE' => '启用'],          // 短类名兜底
+];
+```
+
+同名短类（如 `App\UserType` 与 `Admin\UserType`）建议用完整类名键区分。语言集由 ThinkPHP 的 `Lang::getLangSet()` 决定，`?lang=en`、请求头、Cookie 等语言侦测机制沿用 ThinkPHP 自身配置。
+
+`EnumI18n` 会在首次读取时懒加载对应文件并缓存；切换语言集后自动使用新文件。语言集和分组名只允许字母、数字、`-`、`_`，其它字符会抛 `InvalidArgumentException`。
+
+`clear()` 可重置实例缓存。`EnumService` 默认在 `HttpEnd` 时清理容器里的单例，且只在该实例确实被创建过时触发；队列、CLI 及其它常驻进程不会收到 `HttpEnd`，需要在任务边界手动调用 `$i18n->clear()`。自行 `new EnumI18n(...)` 的实例不受服务管理，同样需要自行清理。
+
+默认语言路径是项目根目录下的 `lang/`；如需自定义，可重新绑定容器：
+
+```php
+$this->app->instance(EnumI18n::class, new EnumI18n(
+    $this->app->make('lang'),
+    $this->app->getRootPath() . 'resources' . DIRECTORY_SEPARATOR . 'lang'
+));
+```
+
+子类可覆盖 `protected load()` 接入 DB/Redis 等其它翻译源，返回结构与语言文件一致；公开 `label()` 用法不变。
 
 ## 使用描述
 
@@ -118,7 +143,7 @@ UserType::toArray($i18n);         // 含 name/value/description 的明细
 UserType::toSelectArray($i18n);   // [0 => '管理员', ...]
 ```
 
-自定义分组时传入第二个参数，例如 `$i18n->label(UserType::ADMINISTRATOR, 'custom')` 会读取 `lang/<语言集>/custom.php`。
+自定义分组时传入第二个参数，例如 `$i18n->label(UserType::ADMINISTRATOR, 'custom')` 会读取 `lang/<语言集>/custom.php`。分组名大小写不敏感，会归一化为小写后再读取语言文件，并同样传给 `defaultMessages()`。
 
 ## 基础语义
 
@@ -135,10 +160,14 @@ UserType::guess('ADMINISTRATOR');  // name 优先
 UserType::resolve(1, ResolveMode::VALUE);
 UserType::fromValues([0, 1]);
 UserType::map();
+UserType::valueKey(1);            // 'i:1'
+UserType::mapByValueKey();        // ['i:0' => ...]，数字字符串值保留为 's:1' 键
 
 UserType::MODERATOR->is(UserType::MODERATOR);
 UserType::MODERATOR->isAny([UserType::ADMINISTRATOR, UserType::MODERATOR]);
 ```
+
+`map()` 的键遵循 PHP 数组规则，纯数字字符串会被转成整数；需要保留值类型时改用 `mapByValueKey()`，其键由 `valueKey()` 生成（`i:` 整数、`s:` 字符串），歧义值同样会被跳过。
 
 解析策略见 `ResolveMode`：`AUTO`（先 name 再 value）、`NAME`、`VALUE`。
 

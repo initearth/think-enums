@@ -124,6 +124,27 @@ final class EnumEnhanceTest extends TestCase
         self::assertSame([0 => TestIntEnum::ADMIN, 1 => TestIntEnum::MODERATOR, 2 => TestIntEnum::SUBSCRIBER], TestIntEnum::map());
     }
 
+    public function testValueKeyDistinguishesIntAndString(): void
+    {
+        self::assertSame('i:1', TestIntEnum::valueKey(1));
+        self::assertSame('s:1', NumericStringEnum::valueKey('1'));
+        self::assertNotSame(TestIntEnum::valueKey(1), NumericStringEnum::valueKey('1'));
+    }
+
+    public function testMapByValueKeyPreservesValueType(): void
+    {
+        self::assertSame([
+            's:1' => NumericStringEnum::ONE,
+            's:2' => NumericStringEnum::TWO,
+        ], NumericStringEnum::mapByValueKey());
+        self::assertSame([
+            'i:0' => TestIntEnum::ADMIN,
+            'i:1' => TestIntEnum::MODERATOR,
+            'i:2' => TestIntEnum::SUBSCRIBER,
+        ], TestIntEnum::mapByValueKey());
+        self::assertSame([], DuplicateValueEnum::mapByValueKey());
+    }
+
     public function testIsAndIsAny(): void
     {
         $case = TestIntEnum::ADMIN;

@@ -22,7 +22,9 @@ final class EnumService extends Service
     public function boot(): void
     {
         $this->app->event->listen(HttpEnd::class, function (): void {
-            $this->app->make(EnumI18n::class)->clear();
+            if ($this->app->exists(EnumI18n::class)) {
+                $this->app->make(EnumI18n::class)->clear();
+            }
         });
     }
 }

@@ -8,6 +8,7 @@ use Initearth\ThinkEnums\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
+use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use PHPUnit\Framework\TestCase;
 use think\Container;
@@ -34,18 +35,28 @@ final class EnumI18nTest extends TestCase
         self::assertSame('主持人', $this->i18n()->label(TestIntEnum::MODERATOR));
     }
 
+    public function testFullClassNameWinsOverShortName(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('其他管理员', $i18n->label(OtherTestIntEnum::ADMIN));
+        self::assertSame('管理员', $i18n->label(TestIntEnum::ADMIN));
+    }
+
     public function testLanguageSwitchLoadsAnotherLangSet(): void
     {
         $lang = $this->lang();
         $i18n = $this->i18n();
 
-        $lang->setLangSet('zh-cn');
-        self::assertSame('管理员', $i18n->label(TestIntEnum::ADMIN));
+        try {
+            $lang->setLangSet('zh-cn');
+            self::assertSame('管理员', $i18n->label(TestIntEnum::ADMIN));
 
-        $lang->setLangSet('en');
-        self::assertSame('Administrator', $i18n->label(TestIntEnum::ADMIN));
-
-        $lang->setLangSet('zh-cn');
+            $lang->setLangSet('en');
+            self::assertSame('Administrator', $i18n->label(TestIntEnum::ADMIN));
+        } finally {
+            $lang->setLangSet('zh-cn');
+        }
     }
 
     public function testGroupUsesSeparateFile(): void
@@ -56,6 +67,45 @@ final class EnumI18nTest extends TestCase
     public function testFallsBackToDefaultMessages(): void
     {
         self::assertSame('就绪', $this->i18n()->label(DefaultMessageEnum::READY));
+    }
+
+    public function testGroupIsNormalizedForDefaultMessages(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('custom', $i18n->label(DefaultMessageEnum::GROUP, 'CUSTOM'));
+        self::assertSame('custom', $i18n->label(DefaultMessageEnum::GROUP, 'custom'));
+    }
+
+    public function testRejectsUnsafeGroupPath(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->i18n()->label(TestIntEnum::ADMIN, '../config');
+    }
+
+    public function testRejectsUnsafeLangSetPath(): void
+    {
+        $lang = $this->lang();
+        $this->expectException(\InvalidArgumentException::class);
+
+        try {
+            $lang->setLangSet('../secret');
+            $this->i18n()->label(TestIntEnum::ADMIN);
+        } finally {
+            $lang->setLangSet('zh-cn');
+        }
+    }
+
+    public function testLoadCanBeOverriddenBySubclass(): void
+    {
+        $i18n = new class ($this->lang(), __DIR__ . '/lang') extends EnumI18n {
+            protected function load(string $langset, string $group): array
+            {
+                return ['testintenum' => ['admin' => '自定义来源']];
+            }
+        };
+
+        self::assertSame('自定义来源', $i18n->label(TestIntEnum::ADMIN));
     }
 
     public function testLanguageFileWinsOverDefaultMessages(): void

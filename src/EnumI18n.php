@@ -11,10 +11,15 @@ use think\Lang;
  *
  * 语言文件位于 <langPath>/<langset>/<group>.php，结构为：
  * [
- *     'UserType' => ['ADMINISTRATOR' => '管理员'],
+ *     'App\UserType' => ['ADMINISTRATOR' => '管理员'],
+ *     'UserType'     => ['ADMINISTRATOR' => '短类名兜底'],
  * ]
+ *
+ * 完整类名优先，短类名兜底；两者均大小写不敏感。
+ *
+ * 子类可覆盖 load() 接入其它翻译源，返回结构与语言文件一致。
  */
-final class EnumI18n
+class EnumI18n
 {
     private const int MAX_ENTRIES = 256;
 
@@ -33,6 +38,7 @@ final class EnumI18n
     public function label(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string
     {
         $langset = $this->lang->getLangSet();
+        // 分组名大小写不敏感，语言文件与 defaultMessages 统一使用归一化值。
         $groupKey = strtolower($group);
         $fingerprint = $langset . '|' . $groupKey . '|' . $case::class . '|' . $case->name;
 
@@ -41,7 +47,7 @@ final class EnumI18n
         }
 
         $label = $this->translate($langset, $groupKey, $case)
-            ?? $this->fallback($case, $group)
+            ?? $this->fallback($case, $groupKey)
             ?? ucwords(strtolower(str_replace('_', ' ', $case->name)));
 
         if (count($this->cache) >= self::MAX_ENTRIES) {
@@ -66,17 +72,28 @@ final class EnumI18n
             $this->messages[$langset][$group] = $this->load($langset, $group);
         }
 
-        $position = strrpos($case::class, '\\');
-        $short = $position === false ? $case::class : substr($case::class, $position + 1);
+        $messages = $this->messages[$langset][$group];
+        $class = strtolower(ltrim($case::class, '\\'));
+        $name = strtolower($case->name);
 
-        return $this->messages[$langset][$group][strtolower($short)][strtolower($case->name)] ?? null;
+        if (isset($messages[$class][$name])) {
+            return $messages[$class][$name];
+        }
+
+        $position = strrpos($class, '\\');
+        $short = $position === false ? $class : substr($class, $position + 1);
+
+        return $messages[$short][$name] ?? null;
     }
 
     /**
-     * @return array<string, array<string, string>> 小写类名 => 小写 case 名 => 文案
+     * @return array<string, array<string, string>> 小写完整类名或短类名 => 小写 case 名 => 文案
      */
-    private function load(string $langset, string $group): array
+    protected function load(string $langset, string $group): array
     {
+        self::assertPathSegment($langset, 'set');
+        self::assertPathSegment($group, 'group');
+
         $file = $this->langPath . DIRECTORY_SEPARATOR . $langset . DIRECTORY_SEPARATOR . $group . '.php';
         $data = is_file($file) ? require $file : [];
         if (!is_array($data)) {
@@ -89,7 +106,7 @@ final class EnumI18n
                 continue;
             }
 
-            $classKey = strtolower((string) $class);
+            $classKey = strtolower(ltrim((string) $class, '\\'));
             foreach ($cases as $name => $text) {
                 if (is_string($text) && $text !== '') {
                     $table[$classKey][strtolower((string) $name)] = $text;
@@ -98,6 +115,13 @@ final class EnumI18n
         }
 
         return $table;
+    }
+
+    private static function assertPathSegment(string $value, string $kind): void
+    {
+        if (preg_match('/\A[A-Za-z0-9_-]+\z/', $value) !== 1) {
+            throw new \InvalidArgumentException(sprintf('Invalid enum language %s "%s"', $kind, $value));
+        }
     }
 
     private function fallback(\BackedEnum $case, string $group): ?string

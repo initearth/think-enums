@@ -77,4 +77,32 @@ final class EnumServiceTest extends TestCase
             Container::setInstance($previous);
         }
     }
+
+    public function testHttpEndListenerSkipsUnusedDescriptionService(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+
+        $listener = null;
+        $event = $this->createMock(Event::class);
+        $event->expects($this->once())
+            ->method('listen')
+            ->with(HttpEnd::class, Assert::callback(static function (mixed $value) use (&$listener): bool {
+                $listener = $value;
+
+                return is_callable($value);
+            }));
+        $app->instance('event', $event);
+
+        try {
+            (new EnumService($app))->boot();
+
+            self::assertIsCallable($listener);
+            $listener();
+
+            self::assertFalse($app->exists(EnumI18n::class));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
 }

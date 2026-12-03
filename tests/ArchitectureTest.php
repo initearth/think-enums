@@ -8,7 +8,11 @@ use PHPUnit\Framework\TestCase;
 
 final class ArchitectureTest extends TestCase
 {
-    public function testSemanticLayerDoesNotDependOnThinkPHP(): void
+    /**
+     * 语义层允许通过本包的 EnumI18n 间接耦合 ThinkPHP，
+     * 但不得直接引用 think\* 或调用容器全局状态。
+     */
+    public function testSemanticLayerAvoidsDirectThinkPHPAndContainerAccess(): void
     {
         $files = [
             __DIR__ . '/../src/EnhancedEnum.php',
