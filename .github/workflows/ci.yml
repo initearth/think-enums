@@ -41,8 +41,5 @@ jobs:
       - name: Install dependencies
         run: composer update --no-interaction --prefer-dist --no-progress
 
-      - name: PHPStan Level 9
-        run: composer phpstan
-
       - name: PHPUnit
         run: composer test

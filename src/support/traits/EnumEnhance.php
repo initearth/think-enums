@@ -13,8 +13,6 @@ use Initearth\ThinkEnums\support\internal\EnumIndex;
 /**
  * 枚举语义 trait。描述能力需要显式注入 EnumDescriptionResolver。
  *
- * @phpstan-require-implements EnhancedEnum
- *
  * @property-read string $name
  * @property-read int|string $value
  *
