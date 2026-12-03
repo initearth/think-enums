@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;

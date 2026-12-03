@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures\Other;
 
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
  * 与 tests\fixtures\TestIntEnum 同名，验证完整类名优先于短类名匹配。

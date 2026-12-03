@@ -26,7 +26,7 @@ php think service:discover
 ## 快速开始
 
 ```php
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 enum UserType: int
 {
@@ -53,7 +53,7 @@ return [
 使用时注入 `EnumI18n`：
 
 ```php
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 
 final class UserController
 {
@@ -98,8 +98,8 @@ EnumLabel::label(UserType::ADMINISTRATOR);
 只需要 `use EnumEnhance`。需要类型约束时再实现 `EnhancedEnum`：
 
 ```php
-use Initearth\ThinkEnums\EnhancedEnum;
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 enum UserType: int implements EnhancedEnum
 {
@@ -289,7 +289,7 @@ case name 天然唯一，因此重复值的描述仍可通过语言包或 `defau
 内置常用 HTTP 状态码，case 使用语义化名称。该枚举不内置文案，默认回退为格式化后的 case 名，本地化交由语言包：
 
 ```php
-use Initearth\ThinkEnums\HttpStatusCode;
+use Initearth\ThinkEnums\enums\HttpStatusCode;
 
 HttpStatusCode::NOT_FOUND->statusClass();               // 4
 HttpStatusCode::NOT_FOUND->isClientError();             // true

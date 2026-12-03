@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
-use Initearth\ThinkEnums\DuplicateValueException;
-use Initearth\ThinkEnums\EnhancedEnum;
-use Initearth\ThinkEnums\EnumI18n;
-use Initearth\ThinkEnums\ResolveMode;
+use Initearth\ThinkEnums\exception\DuplicateValueException;
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\tests\fixtures\AmbiguousNameCollisionEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\FreeEnum;
@@ -138,7 +138,7 @@ final class EnumEnhanceTest extends TestCase
 
     public function testAllHttpStatusCodesCanBeChecked(): void
     {
-        self::assertTrue(\Initearth\ThinkEnums\HttpStatusCode::hasValue(404));
+        self::assertTrue(\Initearth\ThinkEnums\enums\HttpStatusCode::hasValue(404));
     }
 
     public function testFromValuesAggregatesErrors(): void

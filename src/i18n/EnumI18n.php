@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\i18n;
 
+use Initearth\ThinkEnums\contract\EnhancedEnum;
 use think\Lang;
 
 /**

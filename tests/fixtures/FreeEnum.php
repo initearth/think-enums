@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
  * 只使用 trait、不实现 EnhancedEnum，验证 implements 自由。

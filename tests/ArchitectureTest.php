@@ -15,11 +15,11 @@ final class ArchitectureTest extends TestCase
     public function testSemanticLayerAvoidsDirectThinkPHPAndContainerAccess(): void
     {
         $files = [
-            __DIR__ . '/../src/EnhancedEnum.php',
-            __DIR__ . '/../src/EnumEnhance.php',
-            __DIR__ . '/../src/ResolveMode.php',
-            __DIR__ . '/../src/DuplicateValueException.php',
-            __DIR__ . '/../src/HttpStatusCode.php',
+            __DIR__ . '/../src/contract/EnhancedEnum.php',
+            __DIR__ . '/../src/support/EnumEnhance.php',
+            __DIR__ . '/../src/enums/ResolveMode.php',
+            __DIR__ . '/../src/exception/DuplicateValueException.php',
+            __DIR__ . '/../src/enums/HttpStatusCode.php',
             __DIR__ . '/../src/internal/EnumIndex.php',
         ];
 
@@ -32,11 +32,13 @@ final class ArchitectureTest extends TestCase
         }
     }
 
-    public function testOldPublicApiIsRemoved(): void
+    public function testLegacyRootFilesAreRemoved(): void
     {
-        self::assertDirectoryDoesNotExist(__DIR__ . '/../src/support');
-        self::assertDirectoryDoesNotExist(__DIR__ . '/../src/config');
-        self::assertFileDoesNotExist(__DIR__ . '/../src/service/EnumService.php');
+        self::assertFileDoesNotExist(__DIR__ . '/../src/EnhancedEnum.php');
+        self::assertFileDoesNotExist(__DIR__ . '/../src/EnumEnhance.php');
+        self::assertFileDoesNotExist(__DIR__ . '/../src/ResolveMode.php');
+        self::assertFileDoesNotExist(__DIR__ . '/../src/DuplicateValueException.php');
+        self::assertFileDoesNotExist(__DIR__ . '/../src/HttpStatusCode.php');
         self::assertFileDoesNotExist(__DIR__ . '/../src/facade/EnumDescription.php');
     }
 }

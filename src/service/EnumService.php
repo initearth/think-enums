@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\service;
 
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use think\App;
 use think\event\HttpEnd;
 use think\Service;

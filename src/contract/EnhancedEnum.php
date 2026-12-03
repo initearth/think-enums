@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\contract;
+
+use Initearth\ThinkEnums\i18n\EnumI18n;
 
 /**
  * 可选契约：声明枚举的描述与内置文案能力。

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 enum UnitEnumFixture
 {

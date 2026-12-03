@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\facade;
 
-use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use think\Facade;
 
 /**

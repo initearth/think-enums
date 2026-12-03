@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\enums;
 
 /**
  * resolve() 的匹配策略。

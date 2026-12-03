@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\enums;
+
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
  * 常用 HTTP 状态码枚举，码值取自 Symfony HttpFoundation Response。

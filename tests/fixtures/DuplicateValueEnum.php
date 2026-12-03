@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\EnumEnhance;
-use Initearth\ThinkEnums\EnhancedEnum;
+use Initearth\ThinkEnums\support\EnumEnhance;
+use Initearth\ThinkEnums\contract\EnhancedEnum;
 
 enum DuplicateValueEnum: int implements EnhancedEnum
 {

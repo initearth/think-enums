@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\exception;
 
 /**
  * 枚举存在重复 backing value，无法按值唯一确定 case。

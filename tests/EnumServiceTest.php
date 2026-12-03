@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
-use Initearth\ThinkEnums\EnumI18n;
-use Initearth\ThinkEnums\EnumService;
+use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\service\EnumService;
 use Initearth\ThinkEnums\facade\EnumLabel;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;

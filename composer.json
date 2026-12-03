@@ -42,7 +42,7 @@
   "extra": {
     "think": {
       "services": [
-        "Initearth\\ThinkEnums\\EnumService"
+        "Initearth\\ThinkEnums\\service\\EnumService"
       ]
     }
   },

@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums;
+namespace Initearth\ThinkEnums\support;
 
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\enums\ResolveMode;
+use Initearth\ThinkEnums\exception\DuplicateValueException;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\internal\EnumIndex;
 
 /**
