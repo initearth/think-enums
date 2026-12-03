@@ -103,6 +103,7 @@ final class EnumEnhanceTest extends TestCase
     public function testDuplicateValueExceptionFactories(): void
     {
         $forValue = DuplicateValueException::forValue(TestIntEnum::class, 1);
+        self::assertInstanceOf(\ValueError::class, $forValue);
         self::assertStringContainsString('duplicate backing value 1', $forValue->getMessage());
         self::assertStringContainsString('use a case name instead', $forValue->getMessage());
 

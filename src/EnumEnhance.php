@@ -268,18 +268,10 @@ trait EnumEnhance
      */
     public static function map(): array
     {
-        $index = EnumIndex::forClass(static::class);
-        $result = [];
-
-        /** @var list<static> $cases */
-        $cases = $index->cases;
-        foreach ($cases as $case) {
-            if (!$index->hasDuplicateValue($case->value)) {
-                $result[$case->value] = $case;
-            }
-        }
-
-        return $result;
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [$case->value, $case],
+            self::uniqueCases(),
+        );
     }
 
     /**
@@ -291,18 +283,10 @@ trait EnumEnhance
      */
     public static function mapByValueKey(): array
     {
-        $index = EnumIndex::forClass(static::class);
-        $result = [];
-
-        /** @var list<static> $cases */
-        $cases = $index->cases;
-        foreach ($cases as $case) {
-            if (!$index->hasDuplicateValue($case->value)) {
-                $result[self::valueKey($case->value)] = $case;
-            }
-        }
-
-        return $result;
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [self::valueKey($case->value), $case],
+            self::uniqueCases(),
+        );
     }
 
     /**
@@ -312,15 +296,9 @@ trait EnumEnhance
      */
     public static function labels(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
-        /** @var list<static> $cases */
-        $cases = EnumIndex::forClass(static::class)->cases;
-        $result = [];
-
-        foreach ($cases as $case) {
-            $result[$case->name] = $i18n->label($case, $group);
-        }
-
-        return $result;
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [$case->name, $i18n->label($case, $group)],
+        );
     }
 
     /**
@@ -330,19 +308,13 @@ trait EnumEnhance
      */
     public static function toArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
-        /** @var list<static> $cases */
-        $cases = EnumIndex::forClass(static::class)->cases;
-        $result = [];
-
-        foreach ($cases as $case) {
-            $result[] = [
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [null, [
                 'name'        => $case->name,
                 'value'       => $case->value,
                 'description' => $i18n->label($case, $group),
-            ];
-        }
-
-        return $result;
+            ]],
+        );
     }
 
     /**
@@ -352,18 +324,12 @@ trait EnumEnhance
      */
     public static function options(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
-        /** @var list<static> $cases */
-        $cases = EnumIndex::forClass(static::class)->cases;
-        $result = [];
-
-        foreach ($cases as $case) {
-            $result[] = [
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [null, [
                 'label' => $i18n->label($case, $group),
                 'value' => $case->value,
-            ];
-        }
-
-        return $result;
+            ]],
+        );
     }
 
     /**
@@ -379,14 +345,8 @@ trait EnumEnhance
     {
         self::assertUniqueValues();
 
-        return array_reduce(
-            self::toArray($i18n, $group),
-            static function (array $carry, array $item): array {
-                $carry[$item['value']] = $item['description'];
-
-                return $carry;
-            },
-            []
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [$case->value, $i18n->label($case, $group)],
         );
     }
 
@@ -401,12 +361,56 @@ trait EnumEnhance
     {
         self::assertUniqueValues();
 
+        return self::mapCases(
+            static fn (\BackedEnum $case): array => [self::valueKey($case->value), $i18n->label($case, $group)],
+        );
+    }
+
+    /**
+     * 统一遍历 case 构建结果；回调返回 [键, 值]，键为 null 时按列表追加。
+     *
+     * @template T
+     *
+     * @param callable(\BackedEnum): array{0: int|string|null, 1: T} $callback
+     * @param list<\BackedEnum>|null                                $cases
+     *
+     * @return array<int|string, T>
+     */
+    private static function mapCases(callable $callback, ?array $cases = null): array
+    {
+        /** @var list<\BackedEnum> $cases */
+        $cases ??= EnumIndex::forClass(static::class)->cases;
         $result = [];
 
-        /** @var list<static> $cases */
-        $cases = EnumIndex::forClass(static::class)->cases;
         foreach ($cases as $case) {
-            $result[self::valueKey($case->value)] = $i18n->label($case, $group);
+            [$key, $value] = $callback($case);
+
+            if ($key === null) {
+                $result[] = $value;
+            } else {
+                $result[$key] = $value;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * 返回全部 case 中值唯一的部分，歧义值被跳过。
+     *
+     * @return list<\BackedEnum>
+     */
+    private static function uniqueCases(): array
+    {
+        $index = EnumIndex::forClass(static::class);
+        $result = [];
+
+        /** @var list<\BackedEnum> $cases */
+        $cases = $index->cases;
+        foreach ($cases as $case) {
+            if (!$index->hasDuplicateValue($case->value)) {
+                $result[] = $case;
+            }
         }
 
         return $result;

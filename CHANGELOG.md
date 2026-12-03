@@ -11,6 +11,8 @@
 
 ### Changed
 
+- `EnumI18n` 描述缓存与语言文件快照改为 LRU 淘汰，并限制快照数量，避免常驻进程内存无限增长。
+- `DuplicateValueException` 改为继承 `\ValueError`，与其它非法值异常统一，可用 `catch (\ValueError)` 捕获。
 - 语言包优先按完整类名匹配，未命中时回退短类名；分组名统一归一化后使用。
 - `EnumI18n` 不再声明为 `final`；`HttpEnd` 仅在实例已创建时清理缓存。
 - 重复值异常现在包含冲突的 case 名；`fromValues()` 的非法值信息包含值类型。

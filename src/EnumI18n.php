@@ -23,10 +23,12 @@ class EnumI18n
 {
     private const int MAX_ENTRIES = 256;
 
-    /** @var array<string, array<string, array<string, array<string, string>>>> langset => group => 类名 => case => 文案 */
+    private const int MAX_SNAPSHOTS = 32;
+
+    /** @var array<string, array<string, array<string, string>>> 快照键（langset|group）=> 类名 => case => 文案 */
     private array $messages = [];
 
-    /** @var array<string, string> 指纹 => 文案 */
+    /** @var array<string, string> 指纹 => 文案，按访问顺序实现 LRU 淘汰 */
     private array $cache = [];
 
     public function __construct(
@@ -43,7 +45,11 @@ class EnumI18n
         $fingerprint = $langset . '|' . $groupKey . '|' . $case::class . '|' . $case->name;
 
         if (isset($this->cache[$fingerprint])) {
-            return $this->cache[$fingerprint];
+            $label = $this->cache[$fingerprint];
+            // 命中后移到队尾，使淘汰顺序变为 LRU。
+            unset($this->cache[$fingerprint]);
+
+            return $this->cache[$fingerprint] = $label;
         }
 
         $label = $this->translate($langset, $groupKey, $case)
@@ -51,7 +57,7 @@ class EnumI18n
             ?? ucwords(strtolower(str_replace('_', ' ', $case->name)));
 
         if (count($this->cache) >= self::MAX_ENTRIES) {
-            array_shift($this->cache);
+            unset($this->cache[array_key_first($this->cache)]);
         }
 
         return $this->cache[$fingerprint] = $label;
@@ -68,11 +74,7 @@ class EnumI18n
 
     private function translate(string $langset, string $group, \BackedEnum $case): ?string
     {
-        if (!isset($this->messages[$langset][$group])) {
-            $this->messages[$langset][$group] = $this->load($langset, $group);
-        }
-
-        $messages = $this->messages[$langset][$group];
+        $messages = $this->snapshot($langset, $group);
         $class = strtolower(ltrim($case::class, '\\'));
         $name = strtolower($case->name);
 
@@ -84,6 +86,31 @@ class EnumI18n
         $short = $position === false ? $class : substr($class, $position + 1);
 
         return $messages[$short][$name] ?? null;
+    }
+
+    /**
+     * 读取并缓存语言文件快照；按访问顺序做 LRU 淘汰，避免常驻进程无限累积。
+     *
+     * @return array<string, array<string, string>> 小写完整类名或短类名 => 小写 case 名 => 文案
+     */
+    private function snapshot(string $langset, string $group): array
+    {
+        $key = $langset . '|' . $group;
+
+        if (isset($this->messages[$key])) {
+            $messages = $this->messages[$key];
+            unset($this->messages[$key]);
+
+            return $this->messages[$key] = $messages;
+        }
+
+        $messages = $this->load($langset, $group);
+
+        if (count($this->messages) >= self::MAX_SNAPSHOTS) {
+            unset($this->messages[array_key_first($this->messages)]);
+        }
+
+        return $this->messages[$key] = $messages;
     }
 
     /**

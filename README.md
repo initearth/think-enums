@@ -93,7 +93,7 @@ return [
 
 同名短类（如 `App\UserType` 与 `Admin\UserType`）建议用完整类名键区分。语言集由 ThinkPHP 的 `Lang::getLangSet()` 决定，`?lang=en`、请求头、Cookie 等语言侦测机制沿用 ThinkPHP 自身配置。
 
-`EnumI18n` 会在首次读取时懒加载对应文件并缓存；切换语言集后自动使用新文件。语言集和分组名只允许字母、数字、`-`、`_`，其它字符会抛 `InvalidArgumentException`。
+`EnumI18n` 会在首次读取时懒加载对应文件并缓存；切换语言集后自动使用新文件。描述缓存与语言文件快照均按 LRU 限制条目数量，避免常驻进程无限增长。语言集和分组名只允许字母、数字、`-`、`_`，其它字符会抛 `InvalidArgumentException`。
 
 `clear()` 可重置实例缓存。`EnumService` 默认在 `HttpEnd` 时清理容器里的单例，且只在该实例确实被创建过时触发；队列、CLI 及其它常驻进程不会收到 `HttpEnd`，需要在任务边界手动调用 `$i18n->clear()`。自行 `new EnumI18n(...)` 的实例不受服务管理，同样需要自行清理。
 
@@ -182,6 +182,8 @@ UserType::MODERATOR->isAny([UserType::ADMINISTRATOR, UserType::MODERATOR]);
 - `tryFromValue()` / `tryGuess()` / `tryResolve()` 返回 `null`
 - `hasValue()` 返回 `false`，`hasAmbiguousValue()` 返回 `true`
 - `toSelectArray()` 抛异常，`map()` 跳过歧义值
+
+`DuplicateValueException` 继承自 `\ValueError`，与其它非法值异常一致，可用 `catch (\ValueError)` 统一捕获。
 
 case name 天然唯一，因此重复值的描述可通过语言包或 `defaultMessages()` 中的 case name 键分别指定。
 

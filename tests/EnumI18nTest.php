@@ -159,4 +159,48 @@ final class EnumI18nTest extends TestCase
 
         self::assertCount(256, $reflection->getValue($i18n));
     }
+
+    public function testCacheEvictsLeastRecentlyUsedEntry(): void
+    {
+        $i18n = $this->i18n();
+        $fingerprint = $this->lang()->getLangSet() . '|enums|' . TestIntEnum::class . '|ADMIN';
+
+        $entries = [$fingerprint => '旧的'];
+        for ($i = 0; $i < 255; $i++) {
+            $entries['filler-' . $i] = '填充';
+        }
+
+        $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
+        $reflection->setValue($i18n, $entries);
+
+        // 命中一次，$fingerprint 被提升为最近使用。
+        self::assertSame('旧的', $i18n->label(TestIntEnum::ADMIN));
+
+        // 新增条目触发淘汰，应淘汰最久未使用的 filler-0。
+        $i18n->label(TestIntEnum::MODERATOR);
+
+        $cache = $reflection->getValue($i18n);
+        self::assertArrayHasKey($fingerprint, $cache);
+        self::assertArrayNotHasKey('filler-0', $cache);
+        self::assertCount(256, $cache);
+    }
+
+    public function testLanguageFileSnapshotsAreBounded(): void
+    {
+        $lang = $this->lang();
+        $i18n = $this->i18n();
+        $max = (new \ReflectionClassConstant(EnumI18n::class, 'MAX_SNAPSHOTS'))->getValue();
+
+        try {
+            for ($i = 0; $i < $max + 8; $i++) {
+                $lang->setLangSet('lang' . $i);
+                $i18n->label(TestIntEnum::ADMIN);
+            }
+        } finally {
+            $lang->setLangSet('zh-cn');
+        }
+
+        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
+        self::assertCount($max, $reflection->getValue($i18n));
+    }
 }

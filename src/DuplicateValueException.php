@@ -6,8 +6,11 @@ namespace Initearth\ThinkEnums;
 
 /**
  * 枚举存在重复 backing value，无法按值唯一确定 case。
+ *
+ * 继承 \ValueError，与 resolve()/fromValue() 的其它非法值异常共用同一基类，
+ * 调用方可用 catch (\ValueError) 统一捕获。
  */
-final class DuplicateValueException extends \LogicException
+final class DuplicateValueException extends \ValueError
 {
     private function __construct(string $message)
     {
