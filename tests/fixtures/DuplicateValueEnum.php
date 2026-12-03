@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
 
 enum DuplicateValueEnum: int implements EnhancedEnum
 {
@@ -13,4 +13,9 @@ enum DuplicateValueEnum: int implements EnhancedEnum
 
     case FIRST = 1;
     case SECOND = 1;
+
+    public static function defaultMessages(string $group = 'enums'): array
+    {
+        return ['FIRST' => '第一', 'SECOND' => '第二'];
+    }
 }

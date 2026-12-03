@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
 
-enum AmbiguousNameCollisionEnum: string implements EnhancedEnum
+enum AmbiguousNameCollisionEnum: string
 {
     use EnumEnhance;
 
     case dup = 'x';
-    case A = 'dup';
-    case B = 'dup';
+    case OTHER = 'dup';
 }

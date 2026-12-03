@@ -1,7 +1,7 @@
 {
   "name": "initearth/think-enums",
   "type": "library",
-  "description": "PHP 枚举增强工具，内置 ThinkPHP 8 语言包适配器",
+  "description": "PHP 枚举增强工具，内置 ThinkPHP 8 多语言适配",
   "keywords": ["php", "enum", "thinkphp", "thinkphp8"],
   "license": "MIT",
   "authors": [
@@ -29,13 +29,7 @@
   "autoload": {
     "psr-4": {
       "Initearth\\ThinkEnums\\": "src/"
-    },
-    "files": [
-      "src/config/think_enums.php"
-    ],
-    "exclude-from-classmap": [
-      "/tests/"
-    ]
+    }
   },
   "autoload-dev": {
     "psr-4": {
@@ -48,11 +42,8 @@
   "extra": {
     "think": {
       "services": [
-        "Initearth\\ThinkEnums\\service\\EnumService"
-      ],
-      "config": {
-        "think_enums": "src/config/think_enums.php"
-      }
+        "Initearth\\ThinkEnums\\EnumService"
+      ]
     }
   },
   "config": {

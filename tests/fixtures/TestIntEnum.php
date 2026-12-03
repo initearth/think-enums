@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
+use Initearth\ThinkEnums\EnhancedEnum;
 
 enum TestIntEnum: int implements EnhancedEnum
 {

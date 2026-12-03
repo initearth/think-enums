@@ -2,18 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums\support\traits;
+namespace Initearth\ThinkEnums;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\enums\ResolveMode;
-use Initearth\ThinkEnums\support\exception\DuplicateValueException;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
-use Initearth\ThinkEnums\support\internal\EnumIndex;
+use Initearth\ThinkEnums\Internal\EnumIndex;
 
 /**
- * 枚举语义 trait。描述能力需要显式注入 EnumDescriptionResolver。
+ * 枚举语义 trait：解析、比较、导出与描述。
  *
- * @property-read string $name
+ * @property-read string     $name
  * @property-read int|string $value
  *
  * @method static list<static> cases()
@@ -21,29 +17,23 @@ use Initearth\ThinkEnums\support\internal\EnumIndex;
 trait EnumEnhance
 {
     /**
-     * 枚举内置文案，优先级低于外部翻译，高于 name 回退。
+     * 枚举内置文案，按 case name 索引，优先级低于语言包、高于 name 回退。
      *
-     * @return array<int|string, string>
+     * @return array<string, string>
      */
-    protected static function defaultMessages(string $localizationGroup): array
+    public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
         return [];
     }
 
     /**
-     * 返回当前 case 的描述文案，未配置翻译时回退为内置文案或根据 name 生成的文案。
+     * 返回当前 case 的描述文案。
      */
-    public function describe(
-        EnumDescriptionResolver $descriptions,
-        string $localizationGroup = \Initearth\ThinkEnums\support\contracts\DescribableEnum::DEFAULT_LOCALIZATION_GROUP,
-    ): string {
+    public function label(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): string
+    {
         self::assertSupported();
 
-        return $descriptions->describe(
-            $this,
-            $localizationGroup,
-            static::defaultMessages($localizationGroup)
-        );
+        return $i18n->label($this, $group);
     }
 
     /**
@@ -56,9 +46,6 @@ trait EnumEnhance
         return $this === $enum;
     }
 
-    /**
-     * is() 的否定形式。
-     */
     public function isNot(\BackedEnum $enum): bool
     {
         return !$this->is($enum);
@@ -125,9 +112,6 @@ trait EnumEnhance
         }
     }
 
-    /**
-     * 按名称查找 case，未找到返回 null。
-     */
     public static function tryFromName(string $name): ?static
     {
         self::assertSupported();
@@ -138,9 +122,6 @@ trait EnumEnhance
         return $case;
     }
 
-    /**
-     * 严格按类型查找 case，未找到或存在歧义时返回 null。
-     */
     public static function tryFromValue(int|string $value): ?static
     {
         self::assertSupported();
@@ -161,8 +142,6 @@ trait EnumEnhance
     }
 
     /**
-     * 按名称实例化 case。
-     *
      * @throws \ValueError 名称不存在时抛出
      */
     public static function fromName(string $name): static
@@ -172,9 +151,7 @@ trait EnumEnhance
     }
 
     /**
-     * 严格按类型实例化 case。
-     *
-     * @throws \ValueError            值不存在时抛出
+     * @throws \ValueError             值不存在时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
     public static function fromValue(int|string $value): static
@@ -190,7 +167,7 @@ trait EnumEnhance
     /**
      * 先按 name、再按 value 实例化 case，name 优先。
      *
-     * @throws \ValueError            未匹配时抛出
+     * @throws \ValueError             未匹配时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
     public static function guess(int|string $key): static
@@ -205,22 +182,17 @@ trait EnumEnhance
         return self::fromValue($key);
     }
 
-    /**
-     * 按指定模式查找 case，未匹配时返回 null。
-     */
     public static function tryResolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): ?static
     {
         return match ($mode) {
-            ResolveMode::NAME => is_string($key) ? self::tryFromName($key) : null,
+            ResolveMode::NAME  => is_string($key) ? self::tryFromName($key) : null,
             ResolveMode::VALUE => self::tryFromValue($key),
-            ResolveMode::AUTO => self::tryGuess($key),
+            ResolveMode::AUTO  => self::tryGuess($key),
         };
     }
 
     /**
-     * tryResolve() 的异常版本，未匹配时抛出 \ValueError。
-     *
-     * @throws \ValueError            未匹配或 NAME 模式收到非字符串时抛出
+     * @throws \ValueError             未匹配或 NAME 模式收到非字符串时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
     public static function resolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): static
@@ -244,11 +216,11 @@ trait EnumEnhance
     /**
      * 批量按 backing value 实例化；普通非法值聚合报告，歧义值立即中断。
      *
-     * @param list<bool|float|int|object|string|null> $values 待实例化的值列表
+     * @param list<bool|float|int|object|string|null> $values
      *
      * @return list<static>
      *
-     * @throws \ValueError            存在非法值时抛出
+     * @throws \ValueError             存在非法值时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
     public static function fromValues(array $values): array
@@ -312,16 +284,14 @@ trait EnumEnhance
      *
      * @return array<string, string>
      */
-    public static function labels(
-        EnumDescriptionResolver $descriptions,
-        string $localizationGroup = \Initearth\ThinkEnums\support\contracts\DescribableEnum::DEFAULT_LOCALIZATION_GROUP,
-    ): array {
+    public static function labels(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
         /** @var list<static> $cases */
         $cases = EnumIndex::forClass(static::class)->cases;
         $result = [];
 
         foreach ($cases as $case) {
-            $result[$case->name] = $case->describe($descriptions, $localizationGroup);
+            $result[$case->name] = $i18n->label($case, $group);
         }
 
         return $result;
@@ -332,10 +302,8 @@ trait EnumEnhance
      *
      * @return list<array{name: string, value: int|string, description: string}>
      */
-    public static function toArray(
-        EnumDescriptionResolver $descriptions,
-        string $localizationGroup = \Initearth\ThinkEnums\support\contracts\DescribableEnum::DEFAULT_LOCALIZATION_GROUP,
-    ): array {
+    public static function toArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
         /** @var list<static> $cases */
         $cases = EnumIndex::forClass(static::class)->cases;
         $result = [];
@@ -344,7 +312,7 @@ trait EnumEnhance
             $result[] = [
                 'name'        => $case->name,
                 'value'       => $case->value,
-                'description' => $case->describe($descriptions, $localizationGroup),
+                'description' => $i18n->label($case, $group),
             ];
         }
 
@@ -352,21 +320,19 @@ trait EnumEnhance
     }
 
     /**
-     * 面向前端组件的 label/value 列表，天然保留字符串值类型。
+     * 面向前端组件的 label/value 列表，保留原始 value 类型。
      *
      * @return list<array{label: string, value: int|string}>
      */
-    public static function options(
-        EnumDescriptionResolver $descriptions,
-        string $localizationGroup = \Initearth\ThinkEnums\support\contracts\DescribableEnum::DEFAULT_LOCALIZATION_GROUP,
-    ): array {
+    public static function options(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
         /** @var list<static> $cases */
         $cases = EnumIndex::forClass(static::class)->cases;
         $result = [];
 
         foreach ($cases as $case) {
             $result[] = [
-                'label' => $case->describe($descriptions, $localizationGroup),
+                'label' => $i18n->label($case, $group),
                 'value' => $case->value,
             ];
         }
@@ -381,14 +347,12 @@ trait EnumEnhance
      *
      * @throws DuplicateValueException 存在重复值时抛出
      */
-    public static function toSelectArray(
-        EnumDescriptionResolver $descriptions,
-        string $localizationGroup = \Initearth\ThinkEnums\support\contracts\DescribableEnum::DEFAULT_LOCALIZATION_GROUP,
-    ): array {
+    public static function toSelectArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
         self::assertUniqueValues();
 
         return array_reduce(
-            self::toArray($descriptions, $localizationGroup),
+            self::toArray($i18n, $group),
             static function (array $carry, array $item): array {
                 $carry[$item['value']] = $item['description'];
 

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
 
 enum UnitEnumFixture
 {
     use EnumEnhance;
 
-    case X;
+    case ONLY;
 }

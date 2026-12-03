@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums\support\internal;
-
-use Initearth\ThinkEnums\support\key\EnumTranslationKey;
+namespace Initearth\ThinkEnums\Internal;
 
 /**
  * 枚举索引：按枚举类缓存不可变元数据。缓存内容与请求上下文无关。
@@ -34,9 +32,6 @@ final class EnumIndex
     /** @var array<string, int|string> */
     public private(set) array $duplicateValues;
 
-    /**
-     * 是否存在重复 backing value。
-     */
     public bool $hasDuplicates {
         get => $this->duplicateValues !== [];
     }
@@ -74,6 +69,14 @@ final class EnumIndex
     }
 
     /**
+     * 用 i:/s: 前缀区分整数与字符串 backing value，避免 PHP 数组键转型。
+     */
+    public static function valueKey(int|string $value): string
+    {
+        return (is_int($value) ? 'i:' : 's:') . $value;
+    }
+
+    /**
      * @param class-string $class
      */
     public static function forClass(string $class): self
@@ -94,16 +97,14 @@ final class EnumIndex
         self::$cache = [];
     }
 
+    /**
+     * @param class-string $class
+     */
     public static function assertBackedEnum(string $class): void
     {
         if (!is_subclass_of($class, \BackedEnum::class)) {
             throw new \LogicException(sprintf('"%s" must be a backed enum to use EnumEnhance', $class));
         }
-    }
-
-    public static function valueKey(int|string $value): string
-    {
-        return EnumTranslationKey::valueKey($value);
     }
 
     public function caseByName(string $name): ?\BackedEnum

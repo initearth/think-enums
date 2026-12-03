@@ -9,10 +9,7 @@ use think\Lang;
 require __DIR__ . '/../vendor/autoload.php';
 
 $app = new App(dirname(__DIR__));
-$lang = new Lang($app, ['allow_group' => true]);
-$lang->load([
-    __DIR__ . '/lang/zh-cn/enums.php',
-    __DIR__ . '/lang/zh-cn/custom.php',
-]);
+$lang = new Lang($app);
+$lang->setLangSet('zh-cn');
 
 Container::getInstance()->instance('lang', $lang);

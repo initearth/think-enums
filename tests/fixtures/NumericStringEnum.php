@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
 
-enum NumericStringEnum: string implements EnhancedEnum
+enum NumericStringEnum: string
 {
     use EnumEnhance;
 
     case ONE = '1';
-    case LEAD = '01';
+    case TWO = '2';
 }

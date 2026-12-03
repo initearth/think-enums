@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
-use Initearth\ThinkEnums\support\contracts\EnhancedEnum;
-use Initearth\ThinkEnums\support\traits\EnumEnhance;
+use Initearth\ThinkEnums\EnumEnhance;
 
-enum NoTranslationEnum: string implements EnhancedEnum
+enum NoTranslationEnum: int
 {
     use EnumEnhance;
 
-    case ACTIVE = 'active';
+    case HTTP_NOT_FOUND = 404;
+    case READY = 1;
 }

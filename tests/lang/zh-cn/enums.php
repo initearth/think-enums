@@ -2,17 +2,18 @@
 
 declare(strict_types=1);
 
-use Initearth\ThinkEnums\tests\fixtures\ArrayTranslationEnum;
-use Initearth\ThinkEnums\tests\fixtures\NoContainerEnum;
-use Initearth\ThinkEnums\tests\fixtures\RealLangIntEnum;
-use Initearth\ThinkEnums\tests\fixtures\TestStringEnum;
-
 return [
-    'enums' => [
-        TestStringEnum::class . '.s:' . TestStringEnum::ACTIVE->value   => '激活',
-        TestStringEnum::class . '.s:' . TestStringEnum::INACTIVE->value => '停用',
-        RealLangIntEnum::class . '.i:1'                                 => '启用',
-        NoContainerEnum::class . '.s:active'                           => '容器内翻译',
-        ArrayTranslationEnum::class . '.s:active'                      => ['label' => '启用'],
+    'TestIntEnum' => [
+        'ADMIN' => '管理员',
+        'MODERATOR' => '主持人',
+        'SUBSCRIBER' => '订阅用户',
+    ],
+    'TestStringEnum' => [
+        'ACTIVE' => '激活',
+        'INACTIVE' => '停用',
+    ],
+    'DuplicateValueEnum' => [
+        'FIRST' => '语言包第一',
+        'SECOND' => '语言包第二',
     ],
 ];

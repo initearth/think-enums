@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Initearth\ThinkEnums\tests;
+
+use Initearth\ThinkEnums\EnumI18n;
+use Initearth\ThinkEnums\EnumService;
+use Initearth\ThinkEnums\Facade\EnumLabel;
+use PHPUnit\Framework\Assert;
+use PHPUnit\Framework\TestCase;
+use think\App;
+use think\Container;
+use think\Event;
+use think\event\HttpEnd;
+
+final class EnumServiceTest extends TestCase
+{
+    public function testComposerDeclaresThinkServiceWithoutConfig(): void
+    {
+        $root = dirname(__DIR__);
+        $content = file_get_contents($root . '/composer.json');
+        self::assertIsString($content);
+
+        /** @var array{extra?: array{think?: array{services?: list<string>, config?: mixed}}} $composer */
+        $composer = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame([EnumService::class], $composer['extra']['think']['services'] ?? null);
+        self::assertArrayNotHasKey('config', $composer['extra']['think'] ?? []);
+    }
+
+    public function testRegistersBindingsAndFacade(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+
+        try {
+            (new EnumService($app))->register();
+
+            self::assertInstanceOf(EnumI18n::class, $app->make(EnumI18n::class));
+            self::assertSame($app->make(EnumI18n::class), EnumLabel::instance());
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
+    public function testHttpEndListenerClearsDescriptionCache(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+        $resolver = new EnumI18n($app->make('lang'), dirname(__DIR__) . '/tests/lang');
+        $app->instance(EnumI18n::class, $resolver);
+
+        $listener = null;
+        $event = $this->createMock(Event::class);
+        $event->expects($this->once())
+            ->method('listen')
+            ->with(HttpEnd::class, Assert::callback(static function (mixed $value) use (&$listener): bool {
+                $listener = $value;
+
+                return is_callable($value);
+            }));
+        $app->instance('event', $event);
+
+        try {
+            (new EnumService($app))->boot();
+
+            $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
+            $reflection->setValue($resolver, ['占用' => '值']);
+            self::assertCount(1, $reflection->getValue($resolver));
+
+            self::assertIsCallable($listener);
+            $listener();
+
+            self::assertSame([], $reflection->getValue($resolver));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+}
