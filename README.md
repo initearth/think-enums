@@ -246,54 +246,6 @@ UserType::assertUniqueValues(); // 有重复值时抛出 DuplicateValueException
 
 ## ThinkPHP 集成
 
-### 模型字段
-
-模型必须实现 `enumDescriptionResolver()`，由构造器注入解析器：
-
-```php
-use Initearth\ThinkEnums\support\integration\EnumModelCast;
-use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
-use think\Model;
-
-class User extends Model
-{
-    use EnumModelCast;
-
-    public function __construct(
-        private readonly EnumDescriptionResolver $descriptions,
-        array|object $data = [],
-    ) {
-        parent::__construct($data);
-    }
-
-    protected function enumDescriptionResolver(): EnumDescriptionResolver
-    {
-        return $this->descriptions;
-    }
-
-    protected function getOptions(): array
-    {
-        return [
-            'schema' => ['status' => UserType::class],
-            'type'   => ['status' => UserType::class],
-        ];
-    }
-}
-```
-
-`initializeEnumCast()` 已标记 `#[\Deprecated]`，无需再调用。
-
-### 验证规则
-
-```php
-use Initearth\ThinkEnums\support\integration\EnumValidation;
-use think\Validate;
-
-$validate = new Validate();
-(new EnumValidation())->register($validate);
-// 规则：'status' => 'require|enhanced_enum:' . UserType::class
-```
-
 ### 语言包加载
 
 `EnumLangLoader` 同样通过构造器注入 `Lang` 与解析器：

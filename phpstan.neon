@@ -16,8 +16,4 @@ parameters:
         - tests/fixtures/UnitEnumFixture.php
     treatPhpDocTypesAsCertain: true
     reportUnmatchedIgnoredErrors: true
-    stubFiles:
-        - stubs/thinkphp.stub
-    universalObjectCratesClasses:
-        - think\Model
     ignoreErrors: []

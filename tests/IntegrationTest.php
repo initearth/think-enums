@@ -11,11 +11,6 @@ use Initearth\ThinkEnums\support\i18n\DescriptionCache;
 use Initearth\ThinkEnums\support\i18n\EnumDescriptionResolver;
 use Initearth\ThinkEnums\support\i18n\ThinkLangProvider;
 use Initearth\ThinkEnums\support\integration\EnumLangLoader;
-use Initearth\ThinkEnums\support\integration\EnumModelCast;
-use Initearth\ThinkEnums\support\integration\EnumValidation;
-use Initearth\ThinkEnums\tests\fixtures\CallbackTranslationProvider;
-use Initearth\ThinkEnums\tests\fixtures\PlainStatus;
-use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestStringEnum;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
@@ -25,112 +20,12 @@ use think\Container;
 use think\Event;
 use think\event\HttpEnd;
 use think\Lang;
-use think\Model;
-use think\Validate;
 
 final class IntegrationTest extends TestCase
 {
     private function resolver(Lang $lang): EnumDescriptionResolver
     {
         return new EnumDescriptionResolver(new ThinkLangProvider($lang), new DescriptionCache());
-    }
-
-    private function intResolver(): EnumDescriptionResolver
-    {
-        return new EnumDescriptionResolver(
-            new CallbackTranslationProvider(static fn (string $key): ?string => match ($key) {
-                'enums.' . TestIntEnum::class . '.i:0' => '管理员',
-                'enums.' . TestIntEnum::class . '.i:1' => '主持人',
-                'enums.' . TestIntEnum::class . '.i:2' => '订阅用户',
-                default                                => null,
-            }),
-            new DescriptionCache()
-        );
-    }
-
-    private function newModel(): Model
-    {
-        $descriptions = $this->intResolver();
-
-        return new class ($descriptions) extends Model {
-            use EnumModelCast;
-
-            public function __construct(
-                private readonly EnumDescriptionResolver $descriptionResolver,
-            ) {
-                parent::__construct();
-            }
-
-            protected function enumDescriptionResolver(): EnumDescriptionResolver
-            {
-                return $this->descriptionResolver;
-            }
-
-            /**
-             * @return array{schema: array<string, class-string>, type: array<string, class-string>}
-             */
-            protected function getOptions(): array
-            {
-                return [
-                    'schema' => [
-                        'status' => TestIntEnum::class,
-                        'plain'  => PlainStatus::class,
-                    ],
-                    'type' => [
-                        'status' => TestIntEnum::class,
-                        'plain'  => PlainStatus::class,
-                    ],
-                ];
-            }
-        };
-    }
-
-    public function testEnumModelCastReadsDescription(): void
-    {
-        $model = $this->newModel();
-        $model->setAttr('status', 1);
-
-        self::assertSame('主持人', $model->getAttr('status'));
-    }
-
-    public function testEnumModelCastConvertsEnhancedEnumInstance(): void
-    {
-        $model = $this->newModel();
-        $model->setAttr('status', TestIntEnum::SUBSCRIBER);
-
-        self::assertSame('订阅用户', $model->getAttr('status'));
-    }
-
-    public function testEnumModelCastKeepsNativeEnumInstance(): void
-    {
-        $model = $this->newModel();
-        $model->setAttr('plain', 1);
-
-        self::assertSame(PlainStatus::ACTIVE, $model->getAttr('plain'));
-    }
-
-    public function testEnumModelCastCoversPropertyReadAndSerialization(): void
-    {
-        $model = $this->newModel();
-        $model->setAttr('status', 1);
-
-        self::assertSame('主持人', $model->__get('status'));
-        self::assertSame('主持人', $model->toArray()['status']);
-        self::assertStringContainsString('"status":"主持人"', (string) json_encode($model, JSON_UNESCAPED_UNICODE));
-    }
-
-    public function testStrictEnumValidationRule(): void
-    {
-        $validate = new Validate();
-        (new EnumValidation())->register($validate);
-        $rules = ['status' => 'require|' . EnumValidation::RULE . ':' . TestIntEnum::class];
-
-        self::assertTrue($validate->check(['status' => 1], $rules));
-        self::assertFalse($validate->check(['status' => '1'], $rules));
-        self::assertFalse($validate->check(['status' => 999], $rules));
-        self::assertFalse($validate->check(['status' => TestIntEnum::ADMIN->value], [
-            'status' => EnumValidation::RULE . ':' . self::class,
-        ]));
     }
 
     public function testEnumLangLoader(): void

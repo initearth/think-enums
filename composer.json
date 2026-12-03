@@ -21,9 +21,7 @@
   ],
   "require": {
     "php": "^8.4",
-    "topthink/framework": "^8.1",
-    "topthink/think-orm": "^4.0",
-    "topthink/think-validate": "^3.0"
+    "topthink/framework": "^8.1"
   },
   "require-dev": {
     "phpstan/phpstan": "^2.1",
