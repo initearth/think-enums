@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums;
 
-use Initearth\ThinkEnums\Internal\EnumIndex;
+use Initearth\ThinkEnums\internal\EnumIndex;
 
 /**
  * 枚举语义 trait：解析、比较、导出与描述。

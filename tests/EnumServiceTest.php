@@ -6,7 +6,7 @@ namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\EnumI18n;
 use Initearth\ThinkEnums\EnumService;
-use Initearth\ThinkEnums\Facade\EnumLabel;
+use Initearth\ThinkEnums\facade\EnumLabel;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use think\App;

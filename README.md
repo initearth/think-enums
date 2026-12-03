@@ -23,10 +23,10 @@ php think service:discover
 - `EnumI18n`：多语言核心服务
 - `EnumLabel`：可选静态门面
 - `EnumService`：ThinkPHP 服务
-- `HttpStatusCode`：内置 HTTP 状态码枚举
+- `HttpStatusCode`：内置 HTTP 状态码枚举（语义化命名与状态分类）
 - `ResolveMode`、`DuplicateValueException`：解析策略与歧义异常
 
-`Internal/` 下的类型属于内部实现，不承诺跨版本兼容。
+`internal/` 下的类型属于内部实现，不承诺跨版本兼容。
 
 ## 定义枚举
 
@@ -112,7 +112,7 @@ $this->app->instance(EnumI18n::class, new EnumI18n(
 
 ```php
 use Initearth\ThinkEnums\EnumI18n;
-use Initearth\ThinkEnums\Facade\EnumLabel;
+use Initearth\ThinkEnums\facade\EnumLabel;
 
 // 门面
 EnumLabel::label(UserType::ADMINISTRATOR);
@@ -173,6 +173,22 @@ UserType::MODERATOR->isAny([UserType::ADMINISTRATOR, UserType::MODERATOR]);
 `map()` 的键遵循 PHP 数组规则，纯数字字符串会被转成整数；需要保留值类型时改用 `mapByValueKey()`，其键由 `valueKey()` 生成（`i:` 整数、`s:` 字符串），歧义值同样会被跳过。
 
 解析策略见 `ResolveMode`：`AUTO`（先 name 再 value）、`NAME`、`VALUE`。
+
+## HttpStatusCode
+
+内置常用 HTTP 状态码，case 采用语义化名称。该枚举不内置文案，默认回退为格式化后的 case 名（如 `Not Found`），需要本地化时在语言包中按 case 名覆盖：
+
+```php
+use Initearth\ThinkEnums\HttpStatusCode;
+
+HttpStatusCode::NOT_FOUND->statusClass();   // 4
+HttpStatusCode::NOT_FOUND->isClientError(); // true
+HttpStatusCode::OK->isSuccess();            // true
+HttpStatusCode::FOUND->isRedirect();        // true
+HttpStatusCode::INTERNAL_SERVER_ERROR->isServerError(); // true
+
+HttpStatusCode::fromValue(404);             // HttpStatusCode::NOT_FOUND
+```
 
 ## 重复 backing value
 

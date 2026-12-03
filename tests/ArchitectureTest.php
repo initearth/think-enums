@@ -20,7 +20,7 @@ final class ArchitectureTest extends TestCase
             __DIR__ . '/../src/ResolveMode.php',
             __DIR__ . '/../src/DuplicateValueException.php',
             __DIR__ . '/../src/HttpStatusCode.php',
-            __DIR__ . '/../src/Internal/EnumIndex.php',
+            __DIR__ . '/../src/internal/EnumIndex.php',
         ];
 
         foreach ($files as $file) {

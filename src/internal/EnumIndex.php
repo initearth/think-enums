@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums\Internal;
+namespace Initearth\ThinkEnums\internal;
 
 /**
  * 枚举索引：按枚举类缓存不可变元数据。缓存内容与请求上下文无关。

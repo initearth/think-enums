@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Initearth\ThinkEnums\Facade;
+namespace Initearth\ThinkEnums\facade;
 
 use Initearth\ThinkEnums\EnumI18n;
 use think\Facade;
