@@ -32,6 +32,9 @@ final class EnumIndex
     /** @var array<string, int|string> */
     public private(set) array $duplicateValues;
 
+    /** @var array<string, list<string>> */
+    public private(set) array $duplicateCaseNames;
+
     public bool $hasDuplicates {
         get => $this->duplicateValues !== [];
     }
@@ -46,6 +49,7 @@ final class EnumIndex
         $byName = [];
         $byValue = [];
         $duplicateValues = [];
+        $duplicateCaseNames = [];
 
         foreach ($cases as $case) {
             $names[] = $case->name;
@@ -54,7 +58,11 @@ final class EnumIndex
 
             $key = self::valueKey($case->value);
             if (array_key_exists($key, $byValue)) {
-                $duplicateValues[$key] = $case->value;
+                if (!isset($duplicateValues[$key])) {
+                    $duplicateValues[$key] = $case->value;
+                    $duplicateCaseNames[$key] = [$byValue[$key]->name];
+                }
+                $duplicateCaseNames[$key][] = $case->name;
             } else {
                 $byValue[$key] = $case;
             }
@@ -66,6 +74,7 @@ final class EnumIndex
         $this->byName = $byName;
         $this->byValue = $byValue;
         $this->duplicateValues = $duplicateValues;
+        $this->duplicateCaseNames = $duplicateCaseNames;
     }
 
     /**

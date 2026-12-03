@@ -1,0 +1,22 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- `EnumEnhance::valueKey()` / `mapByValueKey()` / `toSelectArrayByValueKey()`：保留整数与字符串 backing value 的类型差异。
+- `EnumI18n::load()` 改为 `protected` 钩子，可覆盖以接入 DB/Redis 等其它翻译源。
+- CI 增加 `--prefer-lowest` 任务。
+- `HttpStatusCode` 提供内置中文 `defaultMessages()`。
+
+### Changed
+
+- 语言包优先按完整类名匹配，未命中时回退短类名；分组名统一归一化后使用。
+- `EnumI18n` 不再声明为 `final`；`HttpEnd` 仅在实例已创建时清理缓存。
+- 重复值异常现在包含冲突的 case 名；`fromValues()` 的非法值信息包含值类型。
+
+### Fixed
+
+- 校验语言集与分组名路径段，拒绝包含路径分隔符的输入。
+- 修复切换语言集测试可能污染全局状态的问题。
+- 修复分组大小写不一致导致 `defaultMessages()` 缓存键冲突的问题。

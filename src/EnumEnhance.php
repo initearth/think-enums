@@ -108,7 +108,7 @@ trait EnumEnhance
     {
         $index = EnumIndex::forClass(static::class);
         if ($index->hasDuplicates) {
-            throw DuplicateValueException::forEnum(static::class, $index->duplicateValues);
+            throw DuplicateValueException::forEnum(static::class, $index->duplicateValues, $index->duplicateCaseNames);
         }
     }
 
@@ -233,7 +233,7 @@ trait EnumEnhance
 
             $case = self::tryFromValue($value);
             if ($case === null) {
-                $errors[] = "$value is not a valid backing value";
+                $errors[] = get_debug_type($value) . ' ' . var_export($value, true) . ' is not a valid backing value';
                 continue;
             }
 
@@ -369,6 +369,8 @@ trait EnumEnhance
     /**
      * 注意：PHP 数组会把纯数字字符串键转成整数，键类型可能与 $case->value 不同。
      *
+     * 需要保留值类型时改用 toSelectArrayByValueKey()。
+     *
      * @return array<int|string, string>
      *
      * @throws DuplicateValueException 存在重复值时抛出
@@ -386,6 +388,28 @@ trait EnumEnhance
             },
             []
         );
+    }
+
+    /**
+     * 与 toSelectArray() 类似，但键由 valueKey() 生成，数字字符串值不会被转成整数。
+     *
+     * @return array<string, string>
+     *
+     * @throws DuplicateValueException 存在重复值时抛出
+     */
+    public static function toSelectArrayByValueKey(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
+        self::assertUniqueValues();
+
+        $result = [];
+
+        /** @var list<static> $cases */
+        $cases = EnumIndex::forClass(static::class)->cases;
+        foreach ($cases as $case) {
+            $result[self::valueKey($case->value)] = $i18n->label($case, $group);
+        }
+
+        return $result;
     }
 
     private static function assertSupported(): void

@@ -106,7 +106,7 @@ $this->app->instance(EnumI18n::class, new EnumI18n(
 ));
 ```
 
-子类可覆盖 `protected load()` 接入 DB/Redis 等其它翻译源，返回结构与语言文件一致；公开 `label()` 用法不变。
+子类可覆盖 `protected load()` 接入 DB/Redis 等其它翻译源，返回结构与语言文件一致；公开 `label()` 用法不变。若继承后仍希望 `HttpEnd` 自动清理，请把子类绑定到 `EnumI18n::class` 这个键，例如 `$this->app->instance(EnumI18n::class, $subclass)`；绑定到其它标识时服务不会感知，需在任务边界自行调用 `clear()`。
 
 ## 使用描述
 
@@ -141,7 +141,10 @@ UserType::labels($i18n);          // ['ADMINISTRATOR' => '管理员', ...]
 UserType::options($i18n);         // [['label' => '管理员', 'value' => 0], ...]
 UserType::toArray($i18n);         // 含 name/value/description 的明细
 UserType::toSelectArray($i18n);   // [0 => '管理员', ...]
+UserType::toSelectArrayByValueKey($i18n); // ['i:0' => '管理员', ...]，数字字符串值保留类型
 ```
+
+`toSelectArray()` 与 `map()` 一样遵循 PHP 数组键规则；数字字符串值请使用 `toSelectArrayByValueKey()`，其键由 `valueKey()` 生成。
 
 自定义分组时传入第二个参数，例如 `$i18n->label(UserType::ADMINISTRATOR, 'custom')` 会读取 `lang/<语言集>/custom.php`。分组名大小写不敏感，会归一化为小写后再读取语言文件，并同样传给 `defaultMessages()`。
 

@@ -129,6 +129,24 @@ final class EnumI18nTest extends TestCase
         self::assertSame('管理员', $i18n->label(TestIntEnum::ADMIN));
     }
 
+    public function testClearResetsLanguageFileSnapshot(): void
+    {
+        $i18n = $this->i18n();
+        $i18n->label(TestIntEnum::ADMIN);
+
+        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
+        self::assertNotSame([], $reflection->getValue($i18n));
+
+        $i18n->clear();
+
+        self::assertSame([], $reflection->getValue($i18n));
+    }
+
+    public function testNonArrayLanguageFileIsIgnored(): void
+    {
+        self::assertSame('Admin', $this->i18n()->label(TestIntEnum::ADMIN, 'invalid'));
+    }
+
     public function testCacheEvictsOldestEntryAtCapacity(): void
     {
         $i18n = $this->i18n();

@@ -96,8 +96,43 @@ final class EnumEnhanceTest extends TestCase
     public function testAssertUniqueValuesReportsActualValue(): void
     {
         $this->expectException(DuplicateValueException::class);
-        $this->expectExceptionMessage('duplicate backing values (1)');
+        $this->expectExceptionMessage('duplicate backing values: 1 (FIRST, SECOND)');
         DuplicateValueEnum::assertUniqueValues();
+    }
+
+    public function testDuplicateValueExceptionFactories(): void
+    {
+        $forValue = DuplicateValueException::forValue(TestIntEnum::class, 1);
+        self::assertStringContainsString('duplicate backing value 1', $forValue->getMessage());
+        self::assertStringContainsString('use a case name instead', $forValue->getMessage());
+
+        $legacy = DuplicateValueException::forEnum(DuplicateValueEnum::class, ['i:1' => 1]);
+        self::assertStringContainsString('duplicate backing values (1)', $legacy->getMessage());
+
+        $withNames = DuplicateValueException::forEnum(
+            DuplicateValueEnum::class,
+            ['i:1' => 1],
+            ['i:1' => ['FIRST', 'SECOND']]
+        );
+        self::assertStringContainsString('duplicate backing values: 1 (FIRST, SECOND)', $withNames->getMessage());
+    }
+
+    public function testResolveAndGuessRejectAmbiguousValue(): void
+    {
+        $calls = [
+            static fn () => DuplicateValueEnum::resolve(1),
+            static fn () => DuplicateValueEnum::resolve(1, ResolveMode::VALUE),
+            static fn () => DuplicateValueEnum::guess(1),
+        ];
+
+        foreach ($calls as $call) {
+            try {
+                $call();
+                self::fail('Expected DuplicateValueException');
+            } catch (DuplicateValueException $e) {
+                self::assertStringContainsString('duplicate backing value 1', $e->getMessage());
+            }
+        }
     }
 
     public function testAllHttpStatusCodesCanBeChecked(): void
@@ -110,6 +145,24 @@ final class EnumEnhanceTest extends TestCase
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('99 is not a valid backing value');
         TestIntEnum::fromValues([0, 99]);
+    }
+
+    public function testFromValuesReportsValueTypes(): void
+    {
+        try {
+            TestIntEnum::fromValues([99, '99']);
+            self::fail('Expected ValueError');
+        } catch (\ValueError $e) {
+            self::assertStringContainsString('int 99 is not a valid backing value', $e->getMessage());
+            self::assertStringContainsString("string '99' is not a valid backing value", $e->getMessage());
+        }
+    }
+
+    public function testFromValuesRejectsNonBackingTypes(): void
+    {
+        $this->expectException(\ValueError::class);
+        $this->expectExceptionMessage('bool is not a valid backing value');
+        TestIntEnum::fromValues([0, true]);
     }
 
     public function testFromValuesRejectsAmbiguousValue(): void
@@ -176,6 +229,27 @@ final class EnumEnhanceTest extends TestCase
             2 => '订阅用户',
         ], TestIntEnum::toSelectArray($i18n));
         self::assertSame('管理员', TestIntEnum::toArray($i18n)[0]['description']);
+    }
+
+    public function testToSelectArrayByValueKeyPreservesValueType(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame([
+            's:1' => 'One',
+            's:2' => 'Two',
+        ], NumericStringEnum::toSelectArrayByValueKey($i18n));
+        self::assertSame([
+            'i:0' => '管理员',
+            'i:1' => '主持人',
+            'i:2' => '订阅用户',
+        ], TestIntEnum::toSelectArrayByValueKey($i18n));
+    }
+
+    public function testToSelectArrayByValueKeyRejectsAmbiguousValues(): void
+    {
+        $this->expectException(DuplicateValueException::class);
+        DuplicateValueEnum::toSelectArrayByValueKey($this->i18n());
     }
 
     public function testStringBackedValuesArePreserved(): void

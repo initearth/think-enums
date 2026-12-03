@@ -105,4 +105,25 @@ final class EnumServiceTest extends TestCase
             Container::setInstance($previous);
         }
     }
+
+    public function testHttpEndEventClearsCacheWithRealEvent(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+        $resolver = new EnumI18n($app->make('lang'), dirname(__DIR__) . '/tests/lang');
+        $app->instance(EnumI18n::class, $resolver);
+
+        try {
+            (new EnumService($app))->boot();
+
+            $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
+            $reflection->setValue($resolver, ['占用' => '值']);
+
+            $app->event->trigger(HttpEnd::class);
+
+            self::assertSame([], $reflection->getValue($resolver));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
 }

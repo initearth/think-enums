@@ -30,19 +30,37 @@ final class DuplicateValueException extends \LogicException
     }
 
     /**
-     * @param array<string, int|string> $duplicates 内部值键到原始值的映射
+     * @param array<string, int|string>    $duplicates 内部值键到原始值的映射
+     * @param array<string, list<string>> $names      内部值键到重复 case 名的映射
      */
-    public static function forEnum(string $enumClass, array $duplicates): self
+    public static function forEnum(string $enumClass, array $duplicates, array $names = []): self
     {
-        $values = array_map(
-            static fn (int|string $value): string => is_string($value) ? "'$value'" : (string) $value,
-            array_values($duplicates)
-        );
+        if ($names === []) {
+            $values = array_map(
+                static fn (int|string $value): string => is_string($value) ? "'$value'" : (string) $value,
+                array_values($duplicates)
+            );
+
+            return new self(sprintf(
+                'Enum "%s" has duplicate backing values (%s)',
+                $enumClass,
+                implode(', ', $values)
+            ));
+        }
+
+        $details = [];
+        foreach ($duplicates as $key => $value) {
+            $formatted = is_string($value) ? "'$value'" : (string) $value;
+            $caseNames = $names[$key] ?? [];
+            $details[] = $caseNames === []
+                ? $formatted
+                : $formatted . ' (' . implode(', ', $caseNames) . ')';
+        }
 
         return new self(sprintf(
-            'Enum "%s" has duplicate backing values (%s)',
+            'Enum "%s" has duplicate backing values: %s',
             $enumClass,
-            implode(', ', $values)
+            implode(', ', $details)
         ));
     }
 }
