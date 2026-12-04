@@ -45,48 +45,62 @@ export default {
       },
     ],
 
-    sidebar: {
-      '/guide/': [
-        {
-          text: '开始使用',
-          collapsed: false,
-          items: [
-            { text: '简介', link: '/guide/' },
-            { text: '环境要求', link: '/guide/requirements' },
-            { text: '安装', link: '/guide/installation' },
-            { text: '快速开始', link: '/guide/quickstart' },
-          ],
-        },
-        {
-          text: '核心能力',
-          collapsed: false,
-          items: [
-            { text: '定义枚举', link: '/guide/enums' },
-            { text: '多语言', link: '/guide/i18n' },
-            { text: '缓存与生命周期', link: '/guide/lifecycle' },
-          ],
-        },
-        {
-          text: '维护',
-          collapsed: false,
-          items: [
-            { text: '常见问题', link: '/guide/faq' },
-          ],
-        },
-      ],
-      '/api/': [
-        {
-          text: 'API 参考',
-          collapsed: false,
-          items: [
-            { text: '总览', link: '/api/' },
-            { text: 'EnumEnhance', link: '/api/enum-enhance' },
-            { text: 'EnumI18n', link: '/api/enum-i18n' },
-            { text: '类型与异常', link: '/api/types' },
-          ],
-        },
-      ],
-    },
+    sidebar: [
+      {
+        text: '首页',
+        collapsed: false,
+        items: [
+          { text: '文档首页', link: '/' },
+          { text: '版本说明', link: '/changelog' },
+          { text: '代码示例', link: `${repoUrl}/tree/main/examples` },
+        ],
+      },
+      {
+        text: '指南',
+        collapsed: false,
+        items: [
+          {
+            text: '开始使用',
+            collapsed: false,
+            items: [
+              { text: '简介', link: '/guide/' },
+              { text: '环境要求', link: '/guide/requirements' },
+              { text: '安装', link: '/guide/installation' },
+              { text: '快速开始', link: '/guide/quickstart' },
+            ],
+          },
+          {
+            text: '核心能力',
+            collapsed: false,
+            items: [
+              { text: '定义枚举', link: '/guide/enums' },
+              { text: '多语言', link: '/guide/i18n' },
+              { text: '缓存与生命周期', link: '/guide/lifecycle' },
+            ],
+          },
+          {
+            text: '维护',
+            collapsed: false,
+            items: [{ text: '常见问题', link: '/guide/faq' }],
+          },
+        ],
+      },
+      {
+        text: 'API',
+        collapsed: false,
+        items: [
+          { text: '总览', link: '/api/' },
+          { text: 'EnumEnhance', link: '/api/enum-enhance' },
+          { text: 'EnumI18n', link: '/api/enum-i18n' },
+          { text: '类型与异常', link: '/api/types' },
+        ],
+      },
+      {
+        text: '关于',
+        collapsed: false,
+        items: [{ text: '关于我们', link: '/about' }],
+      },
+    ],
 
     search: {
       provider: 'local',

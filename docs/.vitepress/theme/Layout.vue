@@ -82,18 +82,18 @@ const sidebarGroups = computed(() => {
 })
 
 const sideGroupIcons = ['layui-icon-home', 'layui-icon-component', 'layui-icon-util', 'layui-icon-app']
-
-function groupIcon(index = 0) {
-  return sideGroupIcons[index % sideGroupIcons.length]
+const sideIconMap = {
+  首页: 'layui-icon-home',
+  指南: 'layui-icon-component',
+  API: 'layui-icon-util',
+  关于: 'layui-icon-read',
 }
 
-const searchItems = computed(() => {
-  const items = [
-    { text: '文档首页', link: '/' },
-    { text: '版本说明', link: '/changelog' },
-  ]
-  return items.concat(collectLinks(site.value?.themeConfig?.sidebar ?? {}))
-})
+function sideIcon(text, index = 0) {
+  return sideIconMap[text] ?? sideGroupIcons[index % sideGroupIcons.length]
+}
+
+const searchItems = computed(() => collectLinks(site.value?.themeConfig?.sidebar ?? {}))
 
 const currentLinks = computed(() => collectLinks(sidebarGroups.value))
 
@@ -115,6 +115,8 @@ const breadcrumb = computed(() => {
   else if (path.startsWith('/api/')) parts.push({ text: 'API', link: '/api/' })
   else if (path === '/changelog' || path === '/changelog.html') {
     parts.push({ text: '版本说明', link: '/changelog' })
+  } else if (path === '/about' || path === '/about.html') {
+    parts.push({ text: '关于', link: '/about' })
   }
 
   if (page.value?.title && path !== '/') {
@@ -136,40 +138,6 @@ function isActive(link = '') {
   const path = currentPath.value
   return path === link || (link !== '/' && path.startsWith(`${link}/`))
 }
-
-function groupHasActive(group) {
-  return (group.items ?? []).some((item) => isActive(item.link) || (item.items ?? []).some((child) => isActive(child.link)))
-}
-
-const activeGroupText = computed(() => {
-  return sidebarGroups.value.find((group) => groupHasActive(group))?.text || '文档中心'
-})
-
-const lastUpdated = computed(() => {
-  const value = page.value?.lastUpdated
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return String(value)
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-})
-
-const statColors = ['layui-font-green', 'layui-font-blue', 'layui-font-orange', 'layui-font-red']
-
-const docStats = computed(() => [
-  { label: '当前页面', value: page.value?.title || '文档首页', color: 'layui-font-green' },
-  { label: '所属分组', value: activeGroupText.value, color: 'layui-font-blue' },
-  { label: '最近更新', value: lastUpdated.value, color: 'layui-font-orange' },
-  { label: '当前版本', value: 'v1.0.0', color: 'layui-font-red' },
-])
-
-const overviewStats = computed(() => {
-  if (!isHome.value) return docStats.value
-  return (frontmatter.value.status ?? []).map((item, index) => ({
-    label: item.label,
-    value: item.value,
-    color: statColors[index % statColors.length],
-  }))
-})
 
 function updateActiveHeading() {
   const nodes = tocHeadings.value
@@ -660,7 +628,7 @@ watch(
           <li class="layui-nav-item"><a :href="withBase('/api/')" :class="{ 'layui-this': currentPath.startsWith('/api/') }">API 总览</a></li>
           <li class="layui-nav-item"><a :href="withBase('/changelog')" :class="{ 'layui-this': currentPath === '/changelog' }">版本说明</a></li>
         <li class="layui-nav-item">
-          <button class="docs-header-btn" type="button" :aria-label="dark ? '切换亮色模式' : '切换暗色模式'" @click="toggleTheme">
+          <button class="docs-header-btn docs-theme-toggle" type="button" :aria-label="dark ? '切换亮色模式' : '切换暗色模式'" @click="toggleTheme">
             <i class="layui-icon" :class="dark ? 'layui-icon-light' : 'layui-icon-moon'"></i>
           </button>
         </li>
@@ -694,32 +662,47 @@ watch(
         <div id="side">
           <div class="docs-side-heading">文档空间</div>
           <ul lay-filter="docs-sidebar" class="layui-nav arrow mytsa-menu layui-nav-tree mytsa-nav-tree">
-            <li class="layui-nav-item" :class="{ 'layui-this': currentPath === '/' }">
-              <a :href="withBase('/')">
-                <i class="layui-icon layui-icon-home"></i>
-                <span>文档首页</span>
-              </a>
-            </li>
             <li
               v-for="(group, index) in sidebarGroups"
               :key="group.text"
-              class="layui-nav-item layui-nav-itemed"
+              class="layui-nav-item"
+              :class="{
+                'layui-nav-itemed': group.items?.length,
+                'layui-this': !group.items?.length && isActive(group.link),
+              }"
             >
-              <a href="javascript:;">
-                <i class="layui-icon" :class="groupIcon(index)"></i>
+              <a
+                v-if="group.link"
+                :href="withBase(group.link)"
+                :target="group.link.startsWith('http') ? '_blank' : undefined"
+                :rel="group.link.startsWith('http') ? 'noreferrer' : undefined"
+              >
+                <i class="layui-icon" :class="sideIcon(group.text, index)"></i>
+                <span>{{ group.text }}</span>
+              </a>
+              <a v-else href="javascript:;">
+                <i class="layui-icon" :class="sideIcon(group.text, index)"></i>
                 <span>{{ group.text }}</span>
               </a>
               <dl v-if="group.items?.length" class="layui-nav-child">
-                <dd v-for="item in group.items" :key="item.link" :class="{ 'layui-this': isActive(item.link) }">
-                  <a :href="withBase(item.link)">{{ item.text }}</a>
+                <dd
+                  v-for="item in group.items"
+                  :key="item.text"
+                  :class="{
+                    'layui-this': item.link && isActive(item.link),
+                    'docs-nav-subitem': item.items?.length,
+                    'layui-nav-itemed': item.items?.length,
+                  }"
+                >
+                  <a v-if="item.link" :href="withBase(item.link)">{{ item.text }}</a>
+                  <a v-else href="javascript:;">{{ item.text }}</a>
+                  <dl v-if="item.items?.length" class="layui-nav-child docs-nav-subchild">
+                    <dd v-for="child in item.items" :key="child.text" :class="{ 'layui-this': isActive(child.link) }">
+                      <a :href="withBase(child.link)">{{ child.text }}</a>
+                    </dd>
+                  </dl>
                 </dd>
               </dl>
-            </li>
-            <li class="layui-nav-item" :class="{ 'layui-this': currentPath === '/changelog' }">
-              <a :href="withBase('/changelog')">
-                <i class="layui-icon layui-icon-read"></i>
-                <span>版本说明</span>
-              </a>
             </li>
           </ul>
         </div>
@@ -744,25 +727,7 @@ watch(
         </div>
         <div class="layui-tab-item layui-show">
           <div class="docs-body-inner">
-              <div class="layui-card docs-overview-card">
-                <div class="layui-card-header">
-                  {{ isHome ? '项目概览' : '文档概览' }}
-                  <span class="docs-card-subtitle">think-enums documentation</span>
-                </div>
-                <div class="layui-card-body">
-                  <div class="layui-row layui-col-space15">
-                    <div v-for="stat in overviewStats" :key="stat.label" class="layui-col-md3 layui-col-xs6">
-                      <div class="layui-card docs-stat">
-                        <div class="layui-card-body">
-                          <div class="layui-font-12 layui-font-gray">{{ stat.label }}</div>
-                          <div class="layui-font-24" :class="stat.color">{{ stat.value }}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
+            <div class="docs-main-column">
               <div class="layui-card docs-content-card">
                 <div class="layui-card-header">
                   文档内容
@@ -770,20 +735,7 @@ watch(
                 </div>
                 <div class="layui-card-body" :class="{ 'docs-home-body': isHome }">
                   <Home v-if="isHome" :frontmatter="frontmatter" :base="site?.base || '/'" />
-                  <template v-else>
-                    <nav v-if="tocHeadings.length" class="docs-inline-toc">
-                      <span>本页内容</span>
-                      <a
-                        v-for="heading in tocHeadings"
-                        :key="heading.slug"
-                        :href="'#' + heading.slug"
-                        :class="{ active: activeHeading === heading.slug }"
-                      >
-                        {{ heading.title }}
-                      </a>
-                    </nav>
-                    <Content class="vp-doc" />
-                  </template>
+                  <Content v-else class="vp-doc" />
                 </div>
               </div>
 
@@ -822,6 +774,23 @@ watch(
                 </div>
               </div>
             </div>
+
+            <aside v-if="!isHome && tocHeadings.length" class="layui-card docs-toc-card">
+              <div class="layui-card-header">本页目录</div>
+              <div class="layui-card-body">
+                <nav class="docs-toc-nav">
+                  <a
+                    v-for="heading in tocHeadings"
+                    :key="heading.slug"
+                    :href="'#' + heading.slug"
+                    :class="{ active: activeHeading === heading.slug, 'docs-toc-level-3': heading.level === 3 }"
+                  >
+                    {{ heading.title }}
+                  </a>
+                </nav>
+              </div>
+            </aside>
+          </div>
           </div>
       </div>
     </div>
