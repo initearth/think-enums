@@ -4,8 +4,7 @@
 
 ## 版本文档
 
-- `latest`：最新稳定版文档
-- `vX.Y.Z`：tag 推送后由 GitHub Actions 自动发布到同名目录
+文档发布到站点根目录，始终对应最新稳定版：`https://initearth.github.io/think-enums/`。版本变更记录见 GitHub Releases。
 
 ## 查看已安装版本
 

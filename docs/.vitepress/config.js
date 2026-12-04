@@ -38,9 +38,8 @@ export default {
       {
         text: '版本',
         items: [
-          { text: '最新稳定版', link: `${assetBase}latest/` },
+          { text: '文档首页', link: '/' },
           { text: '版本说明', link: '/changelog' },
-          { text: '版本选择', link: '/' },
         ],
       },
     ],

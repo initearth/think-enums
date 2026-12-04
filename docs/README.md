@@ -1,6 +1,6 @@
 # 文档站
 
-本目录是 `think-enums` 的 VitePress 文档源，发布到 GitHub Pages 的 `/latest/` 与版本标签目录。
+本目录是 `think-enums` 的 VitePress 文档源，发布到 GitHub Pages 站点根目录：`https://initearth.github.io/think-enums/`。
 
 ## 本地开发
 
@@ -23,10 +23,12 @@ VITEPRESS_BASE=/ npm run docs:dev
 
 `.github/workflows/docs.yml` 在以下情况触发：
 
-- 推送 `v*` tag：构建后发布到 `/<tag>/` 与 `/latest/`
+- 推送 `v*` tag：构建后把产物提交到 `gh-pages` 分支根目录
 - 手动运行：Actions → docs → Run workflow
 
-发布使用 `peaceiris/actions-gh-pages`，`keep_files: true` 保留历史版本目录。仓库 Settings → Pages 需选择 **Deploy from a branch**，分支 `gh-pages`、目录 `/ (root)`。
+发布使用 `peaceiris/actions-gh-pages`，配置 `publish_branch: gh-pages`、`publish_dir: docs/.vitepress/dist`、`keep_files: true`。首次运行时会自动创建 `gh-pages` 分支。
+
+GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ (root)`。
 
 ## 配置说明
 
@@ -39,7 +41,7 @@ VITEPRESS_BASE=/ npm run docs:dev
 ```text
 docs/
 ├── .vitepress/config.js
-├── index.md              版本选择页
+├── index.md              文档首页
 ├── changelog.md          版本说明（不维护根目录 CHANGELOG.md）
 ├── guide/                使用指南
 ├── api/                  API 参考

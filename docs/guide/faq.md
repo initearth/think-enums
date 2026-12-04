@@ -32,7 +32,7 @@ backing value 严格区分类型。整数枚举 `UserType: int` 的 `1` 与字�
 
 **Q：文档站链接打不开？**
 
-文档按版本发布，地址中通常带 `/latest/` 或版本号。直接访问站点根路径只会看到版本选择页。
+文档发布在站点根目录：`https://initearth.github.io/think-enums/`。若打开后是 404，请确认 GitHub Pages 的 Source 为 `gh-pages` 分支、`/ (root)` 目录。
 
 **Q：服务发现后门面仍然不可用？**
 

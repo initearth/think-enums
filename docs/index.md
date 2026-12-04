@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: 快速开始
-      link: /latest/guide/quickstart
+      link: /guide/quickstart
     - theme: alt
       text: 在 GitHub 查看
       link: https://github.com/initearth/think-enums
@@ -27,12 +27,12 @@ features:
 
 ## 文档版本
 
-本项目文档按版本发布，请选择你实际安装的版本：
+文档发布在站点根目录，当前内容对应最新稳定版：
 
-- **[latest](https://initearth.github.io/think-enums/latest/)** — 最新稳定版，新项目从这里开始
+- **[文档首页](https://initearth.github.io/think-enums/)** — 从这里开始
 
-::: tip 找不到对应版本？
-运行 `composer show initearth/think-enums` 查看实际安装版本。版本快照由 tag 推送自动发布，新增版本后会在本页补充链接。
+::: tip 版本对应
+运行 `composer show initearth/think-enums` 查看实际安装版本，版本变更记录见 GitHub Releases。
 :::
 
 ## 安装
