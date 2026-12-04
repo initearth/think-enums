@@ -24,20 +24,3 @@ features:
     details: 描述缓存与语言快照按 LRU 限制，任务边界可手动清理。
 
 ---
-
-## 文档版本
-
-文档发布在站点根目录，当前内容对应最新稳定版：
-
-- **[文档首页](https://initearth.github.io/think-enums/)** — 从这里开始
-
-::: tip 版本对应
-运行 `composer show initearth/think-enums` 查看实际安装版本，版本变更记录见 GitHub Releases。
-:::
-
-## 安装
-
-```bash
-composer require initearth/think-enums
-php think service:discover
-```

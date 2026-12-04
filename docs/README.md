@@ -38,7 +38,12 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 
 ## 主题样式
 
-文档站使用 [layui](https://github.com/layui/layui) `2.13.9` 作为 CSS 框架。样式入口在 `docs/.vitepress/theme/index.js`，layui CSS 通过低优先级 `@layer layui` 引入，避免覆盖 VitePress 默认布局；品牌色、卡片、按钮、表格和提示块在 `custom.css` 中统一覆盖。
+文档站以 [layui](https://github.com/layui/layui) `2.13.9` 内置 CSS 与组件为主，不再通过低优先级 `@layer` 重新实现组件样式：
+
+- `docs/.vitepress/theme/index.js` 直接引入 `layui/dist/css/layui.css`，并启用自定义 `Layout.vue`。
+- `Home.vue` 用 `layui-container`、`layui-nav`、`layui-row`、`layui-card`、`layui-btn`、`layui-panel`、`layui-elem-field` 等组件重写首页，内容来自 `docs/index.md` 的 frontmatter。
+- `Layout.vue` 为普通文档页映射 layui 类：表格对应 `layui-table`，引用对应 `layui-elem-quote`，行内代码对应 `layui-code`，按钮对应 `layui-btn`。
+- `custom.css` 只保留少量桥接样式，用于修复 VitePress 与 layui 的布局冲突及品牌色变量，不重复实现 layui 组件。
 
 调整颜色时优先修改 `custom.css` 顶部的 `--vp-c-brand-*` 等变量，不要直接修改 `node_modules` 中的 layui 文件。
 
@@ -48,12 +53,16 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 docs/
 ├── .vitepress/
 │   ├── config.js
-│   └── theme/            layui 主题与覆盖样式
-├── index.md              文档首页
-├── changelog.md          版本说明（不维护根目录 CHANGELOG.md）
-├── guide/                使用指南
-├── api/                  API 参考
-└── public/               logo / favicon
+│   └── theme/
+│       ├── Home.vue          layui 组件首页
+│       ├── Layout.vue        首页切换与文档页组件映射
+│       ├── index.js          主题入口与 layui CSS 引入
+│       └── custom.css        少量桥接样式
+├── index.md                  首页数据与 frontmatter
+├── changelog.md              版本说明（不维护根目录 CHANGELOG.md）
+├── guide/                    使用指南
+├── api/                      API 参考
+└── public/                   logo / favicon
 ```
 
 新增页面后，记得同步更新 `config.js` 的 `nav` 或 `sidebar`。
