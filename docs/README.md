@@ -36,11 +36,19 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 
 配置直接导出普通对象，没有引入 `defineConfig` 辅助函数；这避免了当前 Windows 环境下 VitePress 1.6.x 构建阶段的模块解析问题，不影响站点功能。
 
+## 主题样式
+
+文档站使用 [layui](https://github.com/layui/layui) `2.13.9` 作为 CSS 框架。样式入口在 `docs/.vitepress/theme/index.js`，layui CSS 通过低优先级 `@layer layui` 引入，避免覆盖 VitePress 默认布局；品牌色、卡片、按钮、表格和提示块在 `custom.css` 中统一覆盖。
+
+调整颜色时优先修改 `custom.css` 顶部的 `--vp-c-brand-*` 等变量，不要直接修改 `node_modules` 中的 layui 文件。
+
 ## 内容结构
 
 ```text
 docs/
-├── .vitepress/config.js
+├── .vitepress/
+│   ├── config.js
+│   └── theme/            layui 主题与覆盖样式
 ├── index.md              文档首页
 ├── changelog.md          版本说明（不维护根目录 CHANGELOG.md）
 ├── guide/                使用指南

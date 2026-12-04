@@ -8,6 +8,7 @@
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
+    "layui": "^2.13.9",
     "vitepress": "^1.6.4"
   }
 }
