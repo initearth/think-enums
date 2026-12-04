@@ -23,6 +23,6 @@
 
 ## 下一步
 
-- [环境要求](./requirements) — 确认 PHP 与框架版本
-- [安装](./installation) — Composer 安装与服务发现
-- [快速开始](./quickstart) — 五分钟跑通描述输出
+- [环境要求](./requirements.md) — 确认 PHP 与框架版本
+- [安装](./installation.md) — Composer 安装与服务发现
+- [快速开始](./quickstart.md) — 五分钟跑通描述输出

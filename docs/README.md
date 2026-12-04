@@ -11,6 +11,7 @@ npm install
 npm run docs:dev      # http://localhost:5173/think-enums/
 npm run docs:build    # 产物在 docs/.vitepress/dist
 npm run docs:preview
+npm run lint          # ESLint + eslint-plugin-vue
 ```
 
 `base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：
@@ -18,6 +19,8 @@ npm run docs:preview
 ```bash
 VITEPRESS_BASE=/ npm run docs:dev
 ```
+
+本文件通过 `config.js` 的 `srcExclude` 配置保留在仓库中，但不会发布为站点页面。
 
 ## 发布流程
 

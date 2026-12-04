@@ -18,7 +18,7 @@ backing value 严格区分类型。整数枚举 `UserType: int` 的 `1` 与字�
 
 **Q：语言包键该写完整类名还是短类名？**
 
-推荐完整类名，例如 `App\Enums\UserType::class`。短类名仅在无命名冲突时作为兜底。
+推荐完整类名，例如 `app\enum\UserType::class`。短类名仅在无命名冲突时作为兜底。
 
 **Q：可以在没有 ThinkPHP 的项目里使用吗？**
 

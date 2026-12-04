@@ -24,6 +24,17 @@
 
 完整文档见 [在线文档](https://initearth.github.io/think-enums/)。
 
+### 文档站开发
+
+```bash
+npm install
+npm run docs:dev      # http://localhost:5173/think-enums/
+npm run docs:build
+npm run lint
+```
+
+维护说明见 [docs/README.md](docs/README.md)。
+
 ## 环境要求
 
 | 项目 | 要求 |

@@ -6,12 +6,12 @@
 
 | 类型 | FQCN | 说明 |
 | --- | --- | --- |
-| [EnumEnhance](./enum-enhance) | `Initearth\ThinkEnums\support\EnumEnhance` | 枚举语义 trait |
+| [EnumEnhance](./enum-enhance.md) | `Initearth\ThinkEnums\support\EnumEnhance` | 枚举语义 trait |
 | `EnhancedEnum` | `Initearth\ThinkEnums\contract\EnhancedEnum` | 可选类型契约 |
-| [EnumI18n](./enum-i18n) | `Initearth\ThinkEnums\i18n\EnumI18n` | 多语言描述服务 |
+| [EnumI18n](./enum-i18n.md) | `Initearth\ThinkEnums\i18n\EnumI18n` | 多语言描述服务 |
 | `EnumLabel` | `Initearth\ThinkEnums\facade\EnumLabel` | 静态门面 |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` | ThinkPHP 服务 |
-| [类型与异常](./types) | — | `ResolveMode`、`HttpStatusCode`、异常类型 |
+| [类型与异常](./types.md) | — | `ResolveMode`、`HttpStatusCode`、异常类型 |
 
 ## 静态门面
 
@@ -32,4 +32,4 @@ composer require --dev phpdocumentor/phpdocumentor
 vendor/bin/phpdoc -d src -t docs/public/api/generated --template=default
 ```
 
-生成目录应加入 `.gitignore`，由构建流程按需生成，避免与源码不同步。
+生成目录仅本地按需生成，不参与线上构建。

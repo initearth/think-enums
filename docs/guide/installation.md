@@ -15,7 +15,7 @@ php think service:discover
 composer show initearth/think-enums
 ```
 
-输出中的 `versions` 一行即实际安装版本，可与文档站的版本目录对应。
+输出中的 `versions` 一行即实际安装版本，可与 GitHub Releases 中的标签对应。
 
 ## 最小接入
 
@@ -52,5 +52,5 @@ final class UserController
 
 ## 下一步
 
-- [快速开始](./quickstart) — 补上语言包与路由
-- [定义枚举](./enums) — 了解 `defaultMessages()`
+- [快速开始](./quickstart.md) — 补上语言包与路由
+- [定义枚举](./enums.md) — 了解 `defaultMessages()`

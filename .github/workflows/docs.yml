@@ -40,5 +40,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: docs/.vitepress/dist
-          keep_files: true
+          keep_files: false
+          enable_jekyll: false
           commit_message: 'docs: publish site to gh-pages root'

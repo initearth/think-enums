@@ -27,7 +27,7 @@
 | `resolve(int\|string $key, ResolveMode $mode)` | 按策略解析；失败抛异常 |
 | `fromValues(array $values)` | 批量按 value 解析为 case 列表 |
 
-`ResolveMode` 支持 `AUTO`、`NAME`、`VALUE`，详见[类型与异常](./types)。
+`ResolveMode` 支持 `AUTO`、`NAME`、`VALUE`，详见[类型与异常](./types.md)。
 
 ## 比较与映射
 

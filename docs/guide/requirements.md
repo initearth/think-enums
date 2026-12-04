@@ -6,7 +6,7 @@
 
 | 项目 | 最低版本 | 推荐版本 | 说明 |
 | --- | --- | --- | --- |
-| PHP | 8.4 | 8.4 | 使用了 PHP 8.4 的类型常量与枚举相关能力 |
+| PHP | 8.4 | 8.4 | 使用了 PHP 8.4 的非对称属性可见性等语法 |
 | `topthink/framework` | 8.1 | 8.1 | 用于 `Lang`、容器与服务发现 |
 | 扩展 | 无强制要求 | `json`、`mbstring` | CI 安装这两项扩展 |
 | `phpunit/phpunit` | 11.5 | 11.5 | 仅开发依赖 |
@@ -29,5 +29,5 @@ composer show topthink/framework
 
 ## 下一步
 
-- [安装](./installation)
-- [快速开始](./quickstart)
+- [安装](./installation.md)
+- [快速开始](./quickstart.md)

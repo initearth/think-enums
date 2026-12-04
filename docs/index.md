@@ -3,7 +3,7 @@ layout: home
 
 hero:
   name: think-enums
-  badge: PHP 8.1+ · ThinkPHP 8.1+
+  badge: PHP 8.4+ · ThinkPHP 8.1+
   text: PHP 枚举增强与多语言描述
   tagline: 原生 BackedEnum 负责取值，本包补充语义解析、比较、导出与可替换描述。
   actions:
@@ -36,9 +36,9 @@ install:
 
 status:
   - label: 稳定版本
-    value: v1.0.0
+    value: GitHub Releases
   - label: 运行环境
-    value: PHP 8.1+
+    value: PHP 8.4+
   - label: 框架支持
     value: ThinkPHP 8.1+
   - label: 开源协议

@@ -12,7 +12,7 @@
 composer show initearth/think-enums
 ```
 
-输出中的 `versions` 字段即当前安装版本，可与文档站的版本目录对应。
+输出中的 `versions` 字段即当前安装版本，可与 GitHub Releases 中的标签对应。
 
 ## 变更追踪
 

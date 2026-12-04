@@ -1,5 +1,18 @@
+<script>
+// 弹层单例状态需要跨组件实例共享，因此放在普通 script 的模块作用域。
+let activeLayer = null
+
+function closeActiveLayer() {
+  if (!activeLayer) return
+  const current = activeLayer
+  activeLayer = null
+  current.close?.()
+}
+</script>
+
 <script setup>
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { colorSchemes, resolveColorScheme, getThemeVars } from './color-schemes.js'
 import Home from './Home.vue'
 
 // 直接从 app provides 读取 VitePress 数据，避免 Windows 盘符大小写导致
@@ -12,32 +25,107 @@ const site = vpData.site ?? computed(() => ({}))
 const page = vpData.page ?? computed(() => ({}))
 const frontmatter = vpData.frontmatter ?? computed(() => ({}))
 
+function isExternal(path = '') {
+  return /^(https?:)?\/\//.test(path)
+}
+
 function withBase(path = '') {
-  if (/^(https?:)?\/\//.test(path)) return path
+  if (isExternal(path)) return path
   const base = site.value?.base || '/'
   if (path.startsWith(base)) return path
-  return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}` || '/'
+  return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
+}
+
+function externalAttrs(link = '') {
+  return isExternal(link) ? ' target="_blank" rel="noopener noreferrer"' : ''
 }
 
 const isHome = computed(() => frontmatter.value.layout === 'home')
+const siteLogo = computed(() => site.value?.themeConfig?.logo || '/logo.svg')
 const feedback = ref('')
 const dark = ref(false)
 const sideCollapsed = ref(false)
+const isSideToggling = ref(false)
 const activeHeading = ref('')
 const tocHeadings = ref([])
 const activeColor = ref('default')
+const expandedGroups = ref({})
 
-// 与 MyTSA 的 8 组配色保持一致，可在设置面板中切换并持久化。
-const colorSchemes = [
-  { id: 'default', label: '默认', accent: '#16baaa', side: '#23292e', logo: '#23292e', shades: ['#e8f7f5', '#a3e4dc', '#16baaa', '#0f8f83', '#09645c'] },
-  { id: 'red', label: '红', accent: '#f5222d', side: '#4a1c1e', logo: '#f5222d', shades: ['#fdecec', '#f8b4b4', '#f5222d', '#b71c1c', '#7a1010'] },
-  { id: 'orange', label: '橙', accent: '#ffb800', side: '#45350c', logo: '#ffb800', shades: ['#fff8e6', '#ffdb80', '#ffb800', '#cc9300', '#996e00'] },
-  { id: 'yellow', label: '黄', accent: '#fadb14', side: '#473f15', logo: '#fadb14', shades: ['#fffbe6', '#fff08a', '#fadb14', '#b89e00', '#7a6700'] },
-  { id: 'green', label: '绿', accent: '#16baaa', side: '#10413c', logo: '#16baaa', shades: ['#e8f7f5', '#a3e4dc', '#16baaa', '#0f8f83', '#09645c'] },
-  { id: 'blue', label: '蓝', accent: '#1e9fff', side: '#0e2d43', logo: '#1e9fff', shades: ['#ecf5ff', '#a3c9f7', '#1e9fff', '#1677cc', '#0f5496'] },
-  { id: 'indigo', label: '靛', accent: '#3f51b5', side: '#1b2041', logo: '#3f51b5', shades: ['#e8eaf6', '#9fa8da', '#3f51b5', '#283593', '#151b54'] },
-  { id: 'purple', label: '紫', accent: '#a233c6', side: '#3b1547', logo: '#a233c6', shades: ['#f6ecfb', '#d3a0e6', '#a233c6', '#7d2799', '#5a1d70'] },
-]
+let layuiApi = null
+let disposed = false
+const lifecycle = new AbortController()
+let docsScroller = null
+let sideToggleTimer = null
+let layuiLoadTimer = null
+let toastTimer = null
+const copyResetTimers = new WeakMap()
+const copyTimerIds = new Set()
+const frameIds = new Set()
+
+function scheduleFrame(callback) {
+  const id = window.requestAnimationFrame(() => {
+    frameIds.delete(id)
+    if (!disposed) callback()
+  })
+  frameIds.add(id)
+  return id
+}
+
+function cancelFrames() {
+  frameIds.forEach((id) => window.cancelAnimationFrame(id))
+  frameIds.clear()
+}
+
+function safeGet(key, fallback = '') {
+  try {
+    return window.localStorage.getItem(key) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+function safeSet(key, value) {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // localStorage 不可用时静默降级，不影响主题切换。
+  }
+}
+
+function isLightColor(hex = '') {
+  const value = hex.replace('#', '')
+  const r = parseInt(value.slice(0, 2), 16)
+  const g = parseInt(value.slice(2, 4), 16)
+  const b = parseInt(value.slice(4, 6), 16)
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160
+}
+
+function applyColor(id, persist = true) {
+  const scheme = resolveColorScheme(id)
+  activeColor.value = scheme.id
+  Object.entries(getThemeVars(scheme, dark.value)).forEach(([name, value]) => {
+    document.documentElement.style.setProperty(name, value)
+  })
+  if (persist) safeSet('docs-color', activeColor.value)
+}
+
+function applyTheme(value) {
+  dark.value = value
+  document.documentElement.classList.toggle('dark', dark.value)
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', dark.value ? '#17171a' : '#ffffff')
+  applyColor(activeColor.value, false)
+}
+
+function initTheme() {
+  activeColor.value = resolveColorScheme(safeGet('docs-color', 'default')).id
+  applyTheme(safeGet('docs-theme', 'light') === 'dark')
+}
+
+function toggleTheme() {
+  applyTheme(!dark.value)
+  safeSet('docs-theme', dark.value ? 'dark' : 'light')
+}
 
 const currentPath = computed(() => {
   const relative = (page.value?.relativePath || 'index.md').replace(/\\/g, '/').replace(/\.md$/, '')
@@ -45,20 +133,6 @@ const currentPath = computed(() => {
   if (/\/index$/.test(relative)) return `/${relative.replace(/\/index$/, '')}/`
   return `/${relative}`
 })
-
-let layuiApi = null
-
-const htmlEntities = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-
-function escapeHtml(value = '') {
-  return String(value).replace(/[&<>"']/g, (character) => htmlEntities[character])
-}
 
 function collectLinks(source, target = []) {
   if (Array.isArray(source)) {
@@ -75,25 +149,29 @@ function collectLinks(source, target = []) {
 const sidebarGroups = computed(() => {
   const sidebar = site.value?.themeConfig?.sidebar ?? {}
   if (Array.isArray(sidebar)) return sidebar
-
-  const path = currentPath.value
-  const prefix = path.startsWith('/api/') ? '/api/' : path.startsWith('/guide/') ? '/guide/' : ''
-  return sidebar[prefix] ?? Object.values(sidebar)[0] ?? []
+  return Object.values(sidebar)[0] ?? []
 })
 
 const sideGroupIcons = ['layui-icon-home', 'layui-icon-component', 'layui-icon-util', 'layui-icon-app']
 const sideIconMap = {
-  首页: 'layui-icon-home',
-  指南: 'layui-icon-component',
+  开始使用: 'layui-icon-home',
+  核心能力: 'layui-icon-component',
   API: 'layui-icon-util',
-  关于: 'layui-icon-read',
+  帮助与资源: 'layui-icon-app',
+  项目信息: 'layui-icon-read',
 }
 
 function sideIcon(text, index = 0) {
   return sideIconMap[text] ?? sideGroupIcons[index % sideGroupIcons.length]
 }
 
-const searchItems = computed(() => collectLinks(site.value?.themeConfig?.sidebar ?? {}))
+function isGroupExpanded(group) {
+  return Boolean(group.items?.length) && expandedGroups.value[group.text] !== false
+}
+
+function isSubgroupExpanded(group, item) {
+  return Boolean(item.items?.length) && expandedGroups.value[`${group.text}/${item.text}`] !== false
+}
 
 const currentLinks = computed(() => collectLinks(sidebarGroups.value))
 
@@ -107,24 +185,133 @@ const nextItem = computed(() => {
   return index >= 0 ? currentLinks.value[index + 1] : null
 })
 
-const breadcrumb = computed(() => {
-  const parts = [{ text: '文档首页', link: '/' }]
+function isActive(link = '') {
   const path = currentPath.value
+  return path === link || (link !== '/' && path.startsWith(`${link}/`))
+}
 
-  if (path.startsWith('/guide/')) parts.push({ text: '指南', link: '/guide/' })
-  else if (path.startsWith('/api/')) parts.push({ text: 'API', link: '/api/' })
-  else if (path === '/changelog' || path === '/changelog.html') {
-    parts.push({ text: '版本说明', link: '/changelog' })
-  } else if (path === '/about' || path === '/about.html') {
-    parts.push({ text: '关于', link: '/about' })
+function toggleSidebar() {
+  if (isSideToggling.value) return
+  isSideToggling.value = true
+  sideCollapsed.value = !sideCollapsed.value
+  window.clearTimeout(sideToggleTimer)
+  sideToggleTimer = window.setTimeout(() => {
+    isSideToggling.value = false
+  }, 280)
+}
+
+function onSideGroupClick(event, item, parent = null) {
+  if (sideCollapsed.value && !isSideToggling.value) {
+    event.stopImmediatePropagation()
+    toggleSidebar()
+    return
   }
-
-  if (page.value?.title && path !== '/') {
-    parts.push({ text: page.value.title, link: path })
+  if (!item.items?.length) return
+  const key = parent ? `${parent.text}/${item.text}` : item.text
+  expandedGroups.value = {
+    ...expandedGroups.value,
+    [key]: !(expandedGroups.value[key] ?? true),
   }
+}
 
-  return parts
-})
+function refreshPage() {
+  window.location.reload()
+}
+
+const htmlEntities = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>"']/g, (character) => htmlEntities[character])
+}
+
+const markdownModules = import.meta.glob('../../**/*.md', { query: '?raw', import: 'default', eager: true })
+
+function stripFrontmatter(raw = '') {
+  return String(raw).replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, '')
+}
+
+function markdownPathToLink(path = '') {
+  const relative = path.replace(/^\.\.\/\.\.\//, '').replace(/\\/g, '/').replace(/\.md$/, '')
+  if (relative === 'index' || /README$/i.test(relative)) return '/'
+  if (/\/index$/.test(relative)) return `/${relative.replace(/\/index$/, '')}/`
+  return `/${relative}`
+}
+
+function extractMarkdownTitle(raw = '') {
+  const match = stripFrontmatter(raw).match(/^\s*#\s+(.+?)\s*$/m)
+  return match ? match[1].replace(/[`*_[\]()]/g, '').trim() : ''
+}
+
+function normalizeMarkdownText(raw = '') {
+  return stripFrontmatter(raw)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[*_>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const markdownSearchItems = Object.entries(markdownModules)
+  .filter(([path]) => !path.includes('/.vitepress/') && !/\/README\.md$/i.test(path))
+  .map(([path, raw]) => {
+    const link = markdownPathToLink(path)
+    const content = normalizeMarkdownText(raw)
+    const text = extractMarkdownTitle(raw) || link
+    return { text, link, content }
+  })
+  .filter((item) => item.text || item.content)
+
+const searchItems = computed(() => markdownSearchItems)
+
+function buildSummary(content = '', keyword = '') {
+  const normalized = keyword.trim().toLowerCase()
+  const index = normalized ? content.toLowerCase().indexOf(normalized) : -1
+  const start = index >= 0 ? Math.max(0, index - 32) : 0
+  const length = 110
+  const fragment = content.slice(start, start + length).replace(/\s+/g, ' ').trim()
+  if (!fragment) return ''
+  return `${start > 0 ? '…' : ''}${fragment}${start + length < content.length ? '…' : ''}`
+}
+
+function renderSearchResults(keyword, listElement) {
+  const normalized = keyword.trim().toLowerCase()
+  const items = searchItems.value
+    .filter((item) => {
+      if (!normalized) return true
+      return (
+        item.text.toLowerCase().includes(normalized) ||
+        item.link.toLowerCase().includes(normalized) ||
+        item.content.toLowerCase().includes(normalized)
+      )
+    })
+    .slice(0, 12)
+
+  listElement.innerHTML = items.length
+    ? items
+        .map((item) => {
+          const summary = buildSummary(item.content, keyword)
+          return `
+            <a href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
+              <span>${escapeHtml(item.text)}</span>
+              <code>${escapeHtml(item.link)}</code>
+              ${summary ? `<small class="docs-search-summary">${escapeHtml(summary)}</small>` : ''}
+            </a>
+          `
+        })
+        .join('')
+    : '<p class="docs-search-empty">没有找到匹配页面</p>'
+}
 
 function collectHeadings() {
   tocHeadings.value = Array.from(document.querySelectorAll('.docs-content-card .vp-doc h2, .docs-content-card .vp-doc h3')).map((element) => ({
@@ -134,9 +321,19 @@ function collectHeadings() {
   }))
 }
 
-function isActive(link = '') {
-  const path = currentPath.value
-  return path === link || (link !== '/' && path.startsWith(`${link}/`))
+function getDocsScroller() {
+  return document.querySelector('.docs-layout .layui-tab-item')
+}
+
+function refreshDocsScroller() {
+  const scroller = getDocsScroller()
+  if (docsScroller && docsScroller !== scroller) {
+    docsScroller.removeEventListener('scroll', updateActiveHeading)
+  }
+  if (scroller && scroller !== docsScroller) {
+    scroller.addEventListener('scroll', updateActiveHeading, { passive: true, signal: lifecycle.signal })
+  }
+  docsScroller = scroller
 }
 
 function updateActiveHeading() {
@@ -149,141 +346,114 @@ function updateActiveHeading() {
     return
   }
 
+  const scroller = docsScroller
+  if (scroller && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) {
+    activeHeading.value = nodes[nodes.length - 1].id
+    return
+  }
+
+  const boundary = scroller ? scroller.getBoundingClientRect().top + 100 : 140
   let current = nodes[0].id
   nodes.forEach((node) => {
-    if (node.getBoundingClientRect().top <= 140) current = node.id
+    if (node.getBoundingClientRect().top <= boundary) current = node.id
   })
   activeHeading.value = current
+}
+
+function onTocClick(event, slug) {
+  const target = document.getElementById(slug)
+  if (!target) return
+  event.preventDefault()
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+  activeHeading.value = slug
+  window.history.replaceState({ ...(window.history.state || {}) }, '', `#${slug}`)
 }
 
 async function loadLayui() {
   try {
     const module = await import('layui/dist/layui.js')
+    if (disposed) return
     layuiApi = window.layui || module?.default || null
 
     if (layuiApi?.use) {
       await Promise.race([
         new Promise((resolve) => layuiApi.use(['element', 'layer', 'util'], resolve)),
-        new Promise((resolve) => window.setTimeout(resolve, 800)),
+        new Promise((resolve) => {
+          layuiLoadTimer = window.setTimeout(resolve, 800)
+        }),
       ])
+      if (disposed) return
+      window.clearTimeout(layuiLoadTimer)
+      layuiLoadTimer = null
     }
   } catch {
-    layuiApi = null
+    if (!disposed) layuiApi = null
   }
 }
 
 function renderLayuiNav() {
-  if (!layuiApi?.element?.render) return
-
-  layuiApi.element.render('nav')
-  layuiApi.element.render('breadcrumb')
-
-  document.querySelectorAll('.docs-side .layui-nav-item').forEach((item) => {
-    if (item.querySelector('dd.layui-this')) item.classList.add('layui-nav-itemed')
-  })
-}
-
-function applyColor(id, persist = true) {
-  activeColor.value = colorSchemes.some((item) => item.id === id) ? id : 'default'
-  const scheme = colorSchemes.find((item) => item.id === activeColor.value)
-  const isDark = dark.value
-  const vars = isDark
-    ? {
-        '--docs-accent': scheme.accent,
-        '--docs-side-bg': scheme.side,
-        '--docs-logo-bg': scheme.side,
-        '--docs-header-bg': '#232324',
-        '--docs-tab-bg': '#232324',
-        '--docs-header-text': 'rgba(255, 255, 255, 0.8)',
-        '--docs-tab-text': 'rgba(255, 255, 255, 0.8)',
-      }
-    : {
-        '--docs-accent': scheme.accent,
-        '--docs-side-bg': scheme.side,
-        '--docs-logo-bg': scheme.logo,
-        '--docs-header-bg': scheme.id === 'default' ? '#fafafa' : scheme.shades[3],
-        '--docs-header-text': scheme.id === 'default' ? '#000000' : '#ffffff',
-        '--docs-tab-bg': scheme.shades[0],
-        '--docs-tab-text': '#000000',
-      }
-
-  vars['--vp-c-brand-1'] = isDark ? scheme.accent : scheme.shades[3]
-  vars['--vp-c-brand-2'] = scheme.shades[4]
-  vars['--vp-c-brand-3'] = scheme.accent
-  vars['--vp-c-brand-soft'] = `${scheme.accent}1f`
-
-  Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value))
-  if (persist) window.localStorage.setItem('docs-color', activeColor.value)
-}
-
-function applyTheme(value) {
-  dark.value = value
-  document.documentElement.classList.toggle('dark', dark.value)
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', dark.value ? '#17171a' : '#ffffff')
-  applyColor(activeColor.value, false)
-}
-
-function initTheme() {
-  activeColor.value = window.localStorage.getItem('docs-color') || 'default'
-  applyTheme(window.localStorage.getItem('docs-theme') === 'dark')
-}
-
-function toggleTheme() {
-  applyTheme(!dark.value)
-  window.localStorage.setItem('docs-theme', dark.value ? 'dark' : 'light')
-}
-
-function toggleSidebar() {
-  sideCollapsed.value = !sideCollapsed.value
-}
-
-function refreshPage() {
-  window.location.reload()
-}
-
-function goBack() {
-  window.history.back()
-}
-
-function goForward() {
-  window.history.forward()
+  if (!layuiApi?.element) return
+  document.querySelectorAll('.mytsa-nav-tree .layui-nav-more, .mytsa-nav-tree .layui-nav-bar').forEach((node) => node.remove())
 }
 
 function toast(message) {
-  if (layuiApi?.layer?.msg) {
-    layuiApi.layer.msg(message, { time: 1200, offset: 20 })
-    return
+  if (toastTimer) {
+    window.clearTimeout(toastTimer)
+    toastTimer = null
   }
+  document.querySelector('.docs-toast')?.remove()
 
   const element = document.createElement('div')
   element.className = 'docs-toast'
   element.textContent = message
   document.body.appendChild(element)
-  window.setTimeout(() => element.remove(), 1200)
+  toastTimer = window.setTimeout(() => {
+    element.remove()
+    toastTimer = null
+  }, 1200)
 }
 
-function renderSearchResults(keyword, listElement) {
-  const normalized = keyword.trim().toLowerCase()
-  const items = searchItems.value
-    .filter((item) => {
-      if (!normalized) return true
-      return item.text.toLowerCase().includes(normalized) || item.link.toLowerCase().includes(normalized)
-    })
-    .slice(0, 12)
+function createLayerController(type, rawClose) {
+  const previousFocus = document.activeElement
+  let closed = false
 
-  listElement.innerHTML = items.length
-    ? items
-        .map(
-          (item) => `
-            <button type="button" data-link="${escapeHtml(item.link)}">
-              <span>${escapeHtml(item.text)}</span>
-              <code>${escapeHtml(item.link)}</code>
-            </button>
-          `,
-        )
-        .join('')
-    : '<p class="docs-search-empty">没有找到匹配页面</p>'
+  const finish = (shouldClose) => {
+    if (closed) return
+    closed = true
+    if (activeLayer?.close === close) activeLayer = null
+    if (shouldClose) rawClose?.()
+    if (previousFocus && typeof previousFocus.focus === 'function' && document.contains(previousFocus)) {
+      previousFocus.focus()
+    }
+  }
+
+  const close = () => finish(true)
+  const end = () => finish(false)
+  activeLayer = { type, close, end }
+  return { close, end }
+}
+
+function bindLayerContent(layero, selector, callback, close) {
+  const root = layero?.querySelector ? layero : layero?.[0]
+  if (root?.querySelector(selector)) callback(root, close)
+}
+
+function openFallbackModal(html, type, onReady) {
+  const overlay = document.createElement('div')
+  overlay.className = 'docs-fallback-overlay'
+  overlay.innerHTML = html
+  document.body.appendChild(overlay)
+
+  const { close } = createLayerController(type, () => overlay.remove())
+  overlay.addEventListener(
+    'click',
+    (event) => {
+      if (event.target === overlay) close()
+    },
+    { signal: lifecycle.signal },
+  )
+  onReady(overlay, close)
 }
 
 function bindSearch(root, close) {
@@ -293,113 +463,30 @@ function bindSearch(root, close) {
 
   renderSearchResults('', list)
 
-  input.addEventListener('input', () => renderSearchResults(input.value, list))
-  input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close()
+  input.addEventListener(
+    'input',
+    () => renderSearchResults(input.value, list),
+    { signal: lifecycle.signal },
+  )
+  list.addEventListener(
+    'click',
+    (event) => {
+      const link = event.target.closest('a[data-link]')
+      if (!link) return
+      close()
+    },
+    { signal: lifecycle.signal },
+  )
+
+  scheduleFrame(() => {
+    if (document.contains(input)) input.focus()
   })
-
-  list.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-link]')
-    if (!button) return
-    close()
-    window.location.href = withBase(button.dataset.link)
-  })
-
-  window.requestAnimationFrame(() => input.focus())
-}
-
-function openFallbackModal(html, onReady) {
-  const overlay = document.createElement('div')
-  overlay.className = 'docs-fallback-overlay'
-  overlay.innerHTML = html
-  document.body.appendChild(overlay)
-
-  const close = () => overlay.remove()
-  overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) close()
-  })
-
-  onReady(overlay, close)
-}
-
-function bindLayerContent(index, selector, callback, attempts = 10) {
-  const layers = document.querySelectorAll('.layui-layer')
-  const root = layers[layers.length - 1]
-
-  if (root?.querySelector(selector)) {
-    callback(root, () => layuiApi.layer.close(index))
-    return
-  }
-
-  if (attempts > 0) {
-    window.setTimeout(() => bindLayerContent(index, selector, callback, attempts - 1), 50)
-  }
-}
-
-function openSearch() {
-  const html = `
-    <div class="docs-search-layer">
-      <input id="docs-search-input" type="search" placeholder="搜索文档…" autocomplete="off" aria-label="搜索文档">
-      <div id="docs-search-results" class="docs-search-results"></div>
-    </div>
-  `
-
-  if (layuiApi?.layer) {
-    const index = layuiApi.layer.open({
-      type: 1,
-      title: false,
-      closeBtn: 0,
-      shadeClose: true,
-      scrollbar: false,
-      area: ['640px', 'auto'],
-      content: html,
-    })
-    bindLayerContent(index, '#docs-search-input', bindSearch)
-    return
-  }
-
-  openFallbackModal(html, bindSearch)
 }
 
 function bindDrawerLinks(root, close) {
-  root.querySelectorAll('[data-link]').forEach((button) => {
-    button.addEventListener('click', () => {
-      close()
-      window.location.href = withBase(button.dataset.link)
-    })
+  root.querySelectorAll('a[data-link]').forEach((link) => {
+    link.addEventListener('click', () => close(), { signal: lifecycle.signal })
   })
-}
-
-function openMobileMenu() {
-  const links = searchItems.value
-    .map(
-      (item) => `
-        <button type="button" data-link="${escapeHtml(item.link)}">
-          <span>${escapeHtml(item.text)}</span>
-          <code>${escapeHtml(item.link)}</code>
-        </button>
-      `,
-    )
-    .join('')
-
-  const html = `<div class="docs-mobile-drawer"><strong>文档目录</strong>${links}</div>`
-
-  if (layuiApi?.layer) {
-    const index = layuiApi.layer.open({
-      type: 1,
-      title: false,
-      closeBtn: 0,
-      shadeClose: true,
-      scrollbar: false,
-      offset: 'l',
-      area: ['280px', '100%'],
-      content: html,
-    })
-    bindLayerContent(index, '.docs-mobile-drawer', bindDrawerLinks)
-    return
-  }
-
-  openFallbackModal(html, bindDrawerLinks)
 }
 
 function bindSettings(root) {
@@ -413,43 +500,135 @@ function bindSettings(root) {
   }
 
   root.querySelectorAll('[data-mode]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const next = button.dataset.mode === 'dark'
-      if (next !== dark.value) toggleTheme()
-      markActive()
-    })
+    button.addEventListener(
+      'click',
+      () => {
+        const next = button.dataset.mode === 'dark'
+        if (next !== dark.value) toggleTheme()
+        markActive()
+      },
+      { signal: lifecycle.signal },
+    )
   })
 
   root.querySelectorAll('[data-color]').forEach((button) => {
-    button.addEventListener('click', () => {
-      applyColor(button.dataset.color)
-      markActive()
-      toast('已切换配色')
-    })
+    button.addEventListener(
+      'click',
+      () => {
+        applyColor(button.dataset.color)
+        markActive()
+        toast('已切换配色')
+      },
+      { signal: lifecycle.signal },
+    )
   })
 
   markActive()
 }
 
+function openSearch() {
+  if (activeLayer) closeActiveLayer()
+
+  const html = `
+    <div class="docs-search-layer" role="dialog" aria-modal="true" aria-label="搜索文档">
+      <input id="docs-search-input" type="search" placeholder="搜索文档…" autocomplete="off" aria-label="搜索文档">
+      <div id="docs-search-results" class="docs-search-results"></div>
+    </div>
+  `
+
+  if (layuiApi?.layer) {
+    let controller = null
+    layuiApi.layer.open({
+      type: 1,
+      title: false,
+      closeBtn: 1,
+      shadeClose: true,
+      scrollbar: false,
+      area: ['640px', 'auto'],
+      content: html,
+      success(layero, index) {
+        if (disposed) return
+        controller = createLayerController('search', () => layuiApi?.layer?.close(index))
+        bindLayerContent(layero, '#docs-search-input', bindSearch, controller.close)
+      },
+      end() {
+        controller?.end()
+        if (activeLayer?.type === 'search' && !controller) activeLayer = null
+      },
+    })
+    return
+  }
+
+  openFallbackModal(html, 'search', bindSearch)
+}
+
+function openMobileMenu() {
+  if (activeLayer) closeActiveLayer()
+
+  const links = searchItems.value
+    .map(
+      (item) => `
+        <a href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
+          <span>${escapeHtml(item.text)}</span>
+          <code>${escapeHtml(item.link)}</code>
+        </a>
+      `,
+    )
+    .join('')
+
+  const html = `<div class="docs-mobile-drawer" role="dialog" aria-modal="true" aria-label="文档目录"><strong>文档目录</strong>${links}</div>`
+
+  if (layuiApi?.layer) {
+    let controller = null
+    layuiApi.layer.open({
+      type: 1,
+      title: false,
+      closeBtn: 1,
+      shadeClose: true,
+      scrollbar: false,
+      offset: 'l',
+      area: ['280px', '100%'],
+      content: html,
+      success(layero, index) {
+        if (disposed) return
+        controller = createLayerController('menu', () => layuiApi?.layer?.close(index))
+        bindLayerContent(layero, '.docs-mobile-drawer', bindDrawerLinks, controller.close)
+      },
+      end() {
+        controller?.end()
+        if (activeLayer?.type === 'menu' && !controller) activeLayer = null
+      },
+    })
+    return
+  }
+
+  openFallbackModal(html, 'menu', bindDrawerLinks)
+}
+
 function openSettings() {
+  if (activeLayer) closeActiveLayer()
+
   const swatches = colorSchemes
     .map(
       (scheme) => `
         <button type="button" data-color="${escapeHtml(scheme.id)}" title="${escapeHtml(scheme.label)}">
-          <span class="docs-color-chip" style="background:${scheme.accent}"></span>
-          <span>${escapeHtml(scheme.label)}</span>
+          <span class="docs-color-chip${isLightColor(scheme.accent) ? ' docs-color-chip-light' : ''}" style="background:${scheme.accent}">${escapeHtml(scheme.label)}</span>
         </button>
       `,
     )
     .join('')
 
   const html = `
-    <div class="docs-settings-layer">
+    <div class="docs-settings-layer" role="dialog" aria-modal="true" aria-label="主题设置">
       <div class="docs-settings-section">
         <strong>显示模式</strong>
         <div class="docs-mode-switch">
-          <button type="button" data-mode="light">浅色</button>
-          <button type="button" data-mode="dark">深色</button>
+          <button type="button" data-mode="light">
+            <span class="docs-mode-chip docs-mode-light">浅色</span>
+          </button>
+          <button type="button" data-mode="dark">
+            <span class="docs-mode-chip docs-mode-dark">深色</span>
+          </button>
         </div>
       </div>
       <div class="docs-settings-section">
@@ -460,21 +639,31 @@ function openSettings() {
   `
 
   if (layuiApi?.layer) {
-    const index = layuiApi.layer.open({
+    let controller = null
+    layuiApi.layer.open({
       type: 1,
-      title: '主题设置',
+      title: false,
+      closeBtn: 1,
       area: ['280px', '100%'],
       offset: 'rt',
       anim: 'slideLeft',
       shadeClose: true,
       scrollbar: false,
       content: html,
+      success(layero, index) {
+        if (disposed) return
+        controller = createLayerController('settings', () => layuiApi?.layer?.close(index))
+        bindLayerContent(layero, '.docs-settings-layer', bindSettings, controller.close)
+      },
+      end() {
+        controller?.end()
+        if (activeLayer?.type === 'settings' && !controller) activeLayer = null
+      },
     })
-    bindLayerContent(index, '.docs-settings-layer', bindSettings)
     return
   }
 
-  openFallbackModal(html, bindSettings)
+  openFallbackModal(html, 'settings', bindSettings)
 }
 
 async function copyText(text) {
@@ -498,6 +687,22 @@ async function copyText(text) {
   return copied
 }
 
+function setCopyReset(button) {
+  const previous = copyResetTimers.get(button)
+  if (previous) {
+    window.clearTimeout(previous)
+    copyTimerIds.delete(previous)
+  }
+  const id = window.setTimeout(() => {
+    copyTimerIds.delete(id)
+    copyResetTimers.delete(button)
+    button.textContent = '复制'
+    button.disabled = false
+  }, 1500)
+  copyResetTimers.set(button, id)
+  copyTimerIds.add(id)
+}
+
 function enhanceCodeBlocks() {
   document.querySelectorAll('.vp-doc div[class*="language-"]').forEach((block) => {
     if (block.querySelector('.docs-copy-btn')) return
@@ -506,25 +711,37 @@ function enhanceCodeBlocks() {
     button.type = 'button'
     button.className = 'docs-copy-btn'
     button.textContent = '复制'
+    button.setAttribute('aria-label', '复制代码')
+    button.setAttribute('aria-live', 'polite')
 
-    button.addEventListener('click', async () => {
-      const code = block.querySelector('pre code')?.innerText ?? block.innerText
-      try {
-        const copied = await copyText(code)
-        if (!copied) {
-          const builtin = block.querySelector('.copy')
-          if (builtin) builtin.click()
-          else throw new Error('copy failed')
+    button.addEventListener(
+      'click',
+      async () => {
+        const previous = copyResetTimers.get(button)
+        if (previous) {
+          window.clearTimeout(previous)
+          copyTimerIds.delete(previous)
+          copyResetTimers.delete(button)
         }
-        button.textContent = '已复制'
-        toast('已复制')
-      } catch {
-        toast('复制失败')
-      }
-      window.setTimeout(() => {
-        button.textContent = '复制'
-      }, 1500)
-    })
+        button.disabled = true
+        const code = block.querySelector('pre code')?.innerText ?? block.innerText
+        try {
+          const copied = await copyText(code)
+          if (!copied) {
+            const builtin = block.querySelector('.copy')
+            if (builtin) builtin.click()
+            else throw new Error('copy failed')
+          }
+          button.textContent = '已复制'
+          toast('已复制')
+        } catch {
+          button.textContent = '复制失败'
+          toast('复制失败')
+        }
+        setCopyReset(button)
+      },
+      { signal: lifecycle.signal },
+    )
 
     block.appendChild(button)
   })
@@ -533,14 +750,28 @@ function enhanceCodeBlocks() {
 function applyDocsEnhancements() {
   document.querySelectorAll('.vp-doc table').forEach((table) => {
     table.classList.add('layui-table')
+    if (!table.closest('.docs-table-scroll')) {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'docs-table-scroll'
+      table.parentNode.insertBefore(wrapper, table)
+      wrapper.appendChild(table)
+    }
   })
 
   enhanceCodeBlocks()
 }
 
 function onKeydown(event) {
+  if (event.key === 'Escape') {
+    if (activeLayer) {
+      event.preventDefault()
+      closeActiveLayer()
+    }
+    return
+  }
+
   const target = event.target
-  const isTyping = ['INPUT', 'TEXTAREA'].includes(target?.tagName) || target?.isContentEditable
+  const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || target?.isContentEditable
 
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
@@ -553,32 +784,63 @@ function onKeydown(event) {
 
 function sendFeedback(value) {
   feedback.value = value
-  toast('感谢反馈')
+  const title = `[文档反馈] ${page.value?.title || currentPath.value}`
+  const body = [
+    `页面：${currentPath.value}`,
+    `反馈：${value === 'yes' ? 'yes' : 'no'}`,
+    '',
+    '补充说明：',
+  ].join('\n')
+  const url = `https://github.com/initearth/think-enums/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`
+  const opened = window.open(url, '_blank', 'noopener,noreferrer')
+  if (!opened) toast('请手动打开 GitHub Issues 页面提交反馈')
 }
 
 onMounted(async () => {
-  await loadLayui()
   initTheme()
   if (window.innerWidth <= 768) sideCollapsed.value = true
+  refreshDocsScroller()
+  applyDocsEnhancements()
+  collectHeadings()
+  updateActiveHeading()
+  window.addEventListener('scroll', updateActiveHeading, { passive: true, signal: lifecycle.signal })
+  window.addEventListener('keydown', onKeydown, { signal: lifecycle.signal })
+
+  await loadLayui()
+  if (disposed) return
   renderLayuiNav()
   applyDocsEnhancements()
   collectHeadings()
   updateActiveHeading()
-  window.addEventListener('scroll', updateActiveHeading, { passive: true })
-  window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  lifecycle.abort()
+  closeActiveLayer()
+  cancelFrames()
+  window.clearTimeout(sideToggleTimer)
+  window.clearTimeout(layuiLoadTimer)
+  window.clearTimeout(toastTimer)
+  copyTimerIds.forEach((id) => window.clearTimeout(id))
+  copyTimerIds.clear()
+  document.querySelector('.docs-toast')?.remove()
   window.removeEventListener('scroll', updateActiveHeading)
+  docsScroller?.removeEventListener('scroll', updateActiveHeading)
   window.removeEventListener('keydown', onKeydown)
 })
 
 watch(
   currentPath,
   () => {
+    if (disposed) return
     feedback.value = ''
     nextTick(() => {
-      window.requestAnimationFrame(() => {
+      if (disposed) return
+      scheduleFrame(() => {
+        if (disposed) return
+        refreshDocsScroller()
+        if (docsScroller) docsScroller.scrollTop = 0
         renderLayuiNav()
         applyDocsEnhancements()
         collectHeadings()
@@ -590,32 +852,59 @@ watch(
 </script>
 
 <template>
-  <div class="layui-layout layui-layout-admin mytsa-admin docs-layout" :class="{ 'mytsa-mini': sideCollapsed }">
+  <div
+    class="layui-layout layui-layout-admin mytsa-admin docs-layout"
+    :class="{ 'mytsa-mini': sideCollapsed }"
+  >
     <div class="layui-header docs-header">
-      <div class="layui-logo docs-side-logo" title="返回文档首页">
+      <div
+        class="layui-logo docs-side-logo"
+        title="返回文档首页"
+      >
         <a :href="withBase('/')">
-          <i class="layui-icon layui-icon-auz logo"></i>
+          <img
+            class="logo"
+            :src="withBase(siteLogo)"
+            alt=""
+          >
           <span class="title">think-enums</span>
         </a>
       </div>
 
       <ul class="layui-nav layui-layout-left docs-header-left">
-        <li class="layui-nav-item" lay-unselect>
-          <a
-            href="javascript:;"
+        <li
+          class="layui-nav-item"
+          lay-unselect
+        >
+          <button
+            type="button"
             class="layui-icon docs-collapse-link"
             :class="sideCollapsed ? 'layui-icon-spread-left' : 'layui-icon-shrink-right'"
             :aria-label="sideCollapsed ? '展开左侧菜单' : '折叠左侧菜单'"
             :aria-expanded="String(!sideCollapsed)"
             @click="toggleSidebar"
-          ></a>
+          />
         </li>
-        <li class="layui-nav-item layui-hide-xs" lay-unselect>
-          <a href="javascript:;" class="layui-icon layui-icon-refresh-1" title="刷新" aria-label="刷新页面" @click="refreshPage"></a>
+        <li
+          class="layui-nav-item layui-hide-xs"
+          lay-unselect
+        >
+          <button
+            type="button"
+            class="layui-icon layui-icon-refresh-1"
+            title="刷新"
+            aria-label="刷新页面"
+            @click="refreshPage"
+          />
         </li>
         <li class="layui-nav-item">
-          <button class="docs-header-btn docs-search-trigger" type="button" aria-label="搜索文档" @click="openSearch">
-            <i class="layui-icon layui-icon-search"></i>
+          <button
+            class="docs-header-btn docs-search-trigger"
+            type="button"
+            aria-label="搜索文档"
+            @click="openSearch"
+          >
+            <i class="layui-icon layui-icon-search" />
             <span>搜索文档</span>
             <kbd>Ctrl K</kbd>
           </button>
@@ -623,35 +912,80 @@ watch(
       </ul>
 
       <ul class="layui-nav layui-layout-right docs-header-right">
-          <li class="layui-nav-item"><a :href="withBase('/')" :class="{ 'layui-this': currentPath === '/' }">文档首页</a></li>
-          <li class="layui-nav-item"><a :href="withBase('/guide/quickstart')" :class="{ 'layui-this': currentPath === '/guide/quickstart' }">快速开始</a></li>
-          <li class="layui-nav-item"><a :href="withBase('/api/')" :class="{ 'layui-this': currentPath.startsWith('/api/') }">API 总览</a></li>
-          <li class="layui-nav-item"><a :href="withBase('/changelog')" :class="{ 'layui-this': currentPath === '/changelog' }">版本说明</a></li>
         <li class="layui-nav-item">
-          <button class="docs-header-btn docs-theme-toggle" type="button" :aria-label="dark ? '切换亮色模式' : '切换暗色模式'" @click="toggleTheme">
-            <i class="layui-icon" :class="dark ? 'layui-icon-light' : 'layui-icon-moon'"></i>
+          <a
+            :href="withBase('/')"
+            :class="{ 'layui-this': currentPath === '/' }"
+          >文档首页</a>
+        </li>
+        <li class="layui-nav-item">
+          <a
+            :href="withBase('/guide/quickstart')"
+            :class="{ 'layui-this': currentPath === '/guide/quickstart' }"
+          >快速开始</a>
+        </li>
+        <li class="layui-nav-item">
+          <a
+            :href="withBase('/api/')"
+            :class="{ 'layui-this': currentPath.startsWith('/api/') }"
+          >API 总览</a>
+        </li>
+        <li class="layui-nav-item">
+          <a
+            :href="withBase('/changelog')"
+            :class="{ 'layui-this': currentPath === '/changelog' }"
+          >版本说明</a>
+        </li>
+        <li class="layui-nav-item">
+          <button
+            class="docs-header-btn docs-theme-toggle"
+            type="button"
+            :aria-label="dark ? '切换亮色模式' : '切换暗色模式'"
+            @click="toggleTheme"
+          >
+            <i
+              class="layui-icon"
+              :class="dark ? 'layui-icon-light' : 'layui-icon-moon'"
+            />
           </button>
         </li>
         <li class="layui-nav-item layui-show-sm-inline-block">
           <a
             href="https://github.com/initearth/think-enums"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label="GitHub 仓库"
           >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
               <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 4.92c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A7.995 7.995 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
             </svg>
           </a>
         </li>
         <li class="layui-nav-item layui-show-xs-inline-block layui-hide-sm">
-          <button class="docs-header-btn" type="button" aria-label="打开文档目录" @click="openMobileMenu">
-            <i class="layui-icon layui-icon-spread-left"></i>
+          <button
+            class="docs-header-btn"
+            type="button"
+            aria-label="打开文档目录"
+            @click="openMobileMenu"
+          >
+            <i class="layui-icon layui-icon-spread-left" />
           </button>
         </li>
-        <li class="layui-nav-item layui-hide-xs" lay-unselect>
-          <button class="docs-header-btn" type="button" aria-label="主题设置" title="主题设置" @click="openSettings">
-            <i class="layui-icon layui-icon-set"></i>
+        <li
+          class="layui-nav-item layui-hide-xs"
+          lay-unselect
+        >
+          <button
+            class="docs-header-btn"
+            type="button"
+            aria-label="主题设置"
+            title="主题设置"
+            @click="openSettings"
+          >
+            <i class="layui-icon layui-icon-set" />
           </button>
         </li>
       </ul>
@@ -660,45 +994,91 @@ watch(
     <div class="layui-side layui-bg-black docs-side">
       <div class="layui-side-scroll">
         <div id="side">
-          <div class="docs-side-heading">文档空间</div>
-          <ul lay-filter="docs-sidebar" class="layui-nav arrow mytsa-menu layui-nav-tree mytsa-nav-tree">
+          <ul
+            lay-filter="docs-sidebar"
+            class="layui-nav arrow mytsa-menu layui-nav-tree mytsa-nav-tree"
+          >
             <li
               v-for="(group, index) in sidebarGroups"
               :key="group.text"
               class="layui-nav-item"
               :class="{
-                'layui-nav-itemed': group.items?.length,
+                'layui-nav-itemed': isGroupExpanded(group),
                 'layui-this': !group.items?.length && isActive(group.link),
               }"
             >
               <a
                 v-if="group.link"
                 :href="withBase(group.link)"
-                :target="group.link.startsWith('http') ? '_blank' : undefined"
-                :rel="group.link.startsWith('http') ? 'noreferrer' : undefined"
+                :target="isExternal(group.link) ? '_blank' : undefined"
+                :rel="isExternal(group.link) ? 'noopener noreferrer' : undefined"
+                @click="onSideGroupClick($event, group)"
               >
-                <i class="layui-icon" :class="sideIcon(group.text, index)"></i>
+                <i
+                  class="layui-icon"
+                  :class="sideIcon(group.text, index)"
+                />
                 <span>{{ group.text }}</span>
               </a>
-              <a v-else href="javascript:;">
-                <i class="layui-icon" :class="sideIcon(group.text, index)"></i>
+              <button
+                v-else
+                type="button"
+                @click="onSideGroupClick($event, group)"
+              >
+                <i
+                  class="layui-icon"
+                  :class="sideIcon(group.text, index)"
+                />
                 <span>{{ group.text }}</span>
-              </a>
-              <dl v-if="group.items?.length" class="layui-nav-child">
+              </button>
+              <dl
+                v-if="group.items?.length"
+                class="layui-nav-child"
+              >
                 <dd
                   v-for="item in group.items"
                   :key="item.text"
                   :class="{
                     'layui-this': item.link && isActive(item.link),
                     'docs-nav-subitem': item.items?.length,
-                    'layui-nav-itemed': item.items?.length,
+                    'layui-nav-itemed': isSubgroupExpanded(group, item),
                   }"
                 >
-                  <a v-if="item.link" :href="withBase(item.link)">{{ item.text }}</a>
-                  <a v-else href="javascript:;">{{ item.text }}</a>
-                  <dl v-if="item.items?.length" class="layui-nav-child docs-nav-subchild">
-                    <dd v-for="child in item.items" :key="child.text" :class="{ 'layui-this': isActive(child.link) }">
-                      <a :href="withBase(child.link)">{{ child.text }}</a>
+                  <a
+                    v-if="item.link"
+                    :href="withBase(item.link)"
+                    :target="isExternal(item.link) ? '_blank' : undefined"
+                    :rel="isExternal(item.link) ? 'noopener noreferrer' : undefined"
+                    @click="onSideGroupClick($event, item, group)"
+                  >{{ item.text }}</a>
+                  <button
+                    v-else
+                    type="button"
+                    @click="onSideGroupClick($event, item, group)"
+                  >
+                    {{ item.text }}
+                  </button>
+                  <dl
+                    v-if="item.items?.length"
+                    class="layui-nav-child docs-nav-subchild"
+                  >
+                    <dd
+                      v-for="child in item.items"
+                      :key="child.text"
+                      :class="{ 'layui-this': child.link && isActive(child.link) }"
+                    >
+                      <a
+                        v-if="child.link"
+                        :href="withBase(child.link)"
+                        :target="isExternal(child.link) ? '_blank' : undefined"
+                        :rel="isExternal(child.link) ? 'noopener noreferrer' : undefined"
+                      >{{ child.text }}</a>
+                      <button
+                        v-else
+                        type="button"
+                      >
+                        {{ child.text }}
+                      </button>
                     </dd>
                   </dl>
                 </dd>
@@ -708,8 +1088,12 @@ watch(
         </div>
         <ul class="mytsa-side-links docs-side-links">
           <li>
-            <a href="https://github.com/initearth/think-enums" target="_blank" rel="noreferrer">
-              <i class="layui-icon layui-icon-github"></i>
+            <a
+              href="https://github.com/initearth/think-enums"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <i class="layui-icon layui-icon-github" />
               <span>GitHub</span>
             </a>
           </li>
@@ -721,26 +1105,45 @@ watch(
       <div class="mytsa-tab-page docs-tab-page">
         <div class="layui-tab-title docs-tab-title">
           <li class="layui-this">
-            <span class="mytsa-tab-page-active"></span>
+            <span class="mytsa-tab-page-active" />
             <span class="title">{{ isHome ? '文档首页' : page?.title || '文档首页' }}</span>
           </li>
         </div>
         <div class="layui-tab-item layui-show">
           <div class="docs-body-inner">
             <div class="docs-main-column">
-              <div class="layui-card docs-content-card">
+              <div
+                class="layui-card docs-content-card"
+                :class="{ 'docs-home-shell': isHome }"
+              >
                 <div class="layui-card-header">
                   文档内容
                   <span class="docs-card-path">{{ currentPath }}</span>
                 </div>
-                <div class="layui-card-body" :class="{ 'docs-home-body': isHome }">
-                  <Home v-if="isHome" :frontmatter="frontmatter" :base="site?.base || '/'" />
-                  <Content v-else class="vp-doc" />
+                <div
+                  class="layui-card-body"
+                  :class="{ 'docs-home-body': isHome }"
+                >
+                  <Home
+                    v-if="isHome"
+                    :frontmatter="frontmatter"
+                    :base="site?.base || '/'"
+                    :logo="siteLogo"
+                  />
+                  <Content
+                    v-else
+                    class="vp-doc"
+                  />
                 </div>
               </div>
 
-              <div v-if="!isHome" class="layui-card docs-action-card">
-                <div class="layui-card-header">反馈与导航</div>
+              <div
+                v-if="!isHome"
+                class="layui-card docs-action-card"
+              >
+                <div class="layui-card-header">
+                  反馈与导航
+                </div>
                 <div class="layui-card-body">
                   <div class="docs-feedback">
                     <span>这篇文章对你有帮助吗？</span>
@@ -748,6 +1151,7 @@ watch(
                       class="layui-btn layui-btn-sm"
                       :class="feedback === 'yes' ? 'layui-btn-normal' : 'layui-btn-primary'"
                       type="button"
+                      :aria-pressed="feedback === 'yes'"
                       @click="sendFeedback('yes')"
                     >
                       👍 有帮助
@@ -756,17 +1160,30 @@ watch(
                       class="layui-btn layui-btn-sm"
                       :class="feedback === 'no' ? 'layui-btn-normal' : 'layui-btn-primary'"
                       type="button"
+                      :aria-pressed="feedback === 'no'"
                       @click="sendFeedback('no')"
                     >
                       👎 需改进
                     </button>
                   </div>
                   <div class="docs-pager">
-                    <a v-if="prevItem" class="layui-card docs-pager-card" :href="withBase(prevItem.link)">
+                    <a
+                      v-if="prevItem"
+                      class="layui-card docs-pager-card"
+                      :href="withBase(prevItem.link)"
+                      :target="isExternal(prevItem.link) ? '_blank' : undefined"
+                      :rel="isExternal(prevItem.link) ? 'noopener noreferrer' : undefined"
+                    >
                       <span>上一篇</span>
                       <strong>{{ prevItem.text }}</strong>
                     </a>
-                    <a v-if="nextItem" class="layui-card docs-pager-card docs-pager-next" :href="withBase(nextItem.link)">
+                    <a
+                      v-if="nextItem"
+                      class="layui-card docs-pager-card docs-pager-next"
+                      :href="withBase(nextItem.link)"
+                      :target="isExternal(nextItem.link) ? '_blank' : undefined"
+                      :rel="isExternal(nextItem.link) ? 'noopener noreferrer' : undefined"
+                    >
                       <span>下一篇</span>
                       <strong>{{ nextItem.text }}</strong>
                     </a>
@@ -775,8 +1192,13 @@ watch(
               </div>
             </div>
 
-            <aside v-if="!isHome && tocHeadings.length" class="layui-card docs-toc-card">
-              <div class="layui-card-header">本页目录</div>
+            <aside
+              v-if="!isHome && tocHeadings.length"
+              class="layui-card docs-toc-card"
+            >
+              <div class="layui-card-header">
+                本页目录
+              </div>
               <div class="layui-card-body">
                 <nav class="docs-toc-nav">
                   <a
@@ -784,6 +1206,7 @@ watch(
                     :key="heading.slug"
                     :href="'#' + heading.slug"
                     :class="{ active: activeHeading === heading.slug, 'docs-toc-level-3': heading.level === 3 }"
+                    @click="onTocClick($event, heading.slug)"
                   >
                     {{ heading.title }}
                   </a>
@@ -791,7 +1214,7 @@ watch(
               </div>
             </aside>
           </div>
-          </div>
+        </div>
       </div>
     </div>
   </div>

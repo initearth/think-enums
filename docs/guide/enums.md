@@ -56,5 +56,5 @@ UserType::assertUniqueValues();
 
 ## 下一步
 
-- [多语言](./i18n) — 配置语言包与自定义翻译源
-- [EnumEnhance API](../api/enum-enhance) — 全部解析与导出方法
+- [多语言](./i18n.md) — 配置语言包与自定义翻译源
+- [EnumEnhance API](../api/enum-enhance.md) — 全部解析与导出方法
