@@ -22,10 +22,11 @@ export default {
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: true,
+  appearance: false,
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${assetBase}favicon.svg` }],
-    ['meta', { name: 'theme-color', content: '#0f172a' }],
+    ['meta', { name: 'theme-color', content: '#ffffff' }],
   ],
 
   themeConfig: {
@@ -48,6 +49,7 @@ export default {
       '/guide/': [
         {
           text: '开始使用',
+          collapsed: false,
           items: [
             { text: '简介', link: '/guide/' },
             { text: '环境要求', link: '/guide/requirements' },
@@ -57,6 +59,7 @@ export default {
         },
         {
           text: '核心能力',
+          collapsed: false,
           items: [
             { text: '定义枚举', link: '/guide/enums' },
             { text: '多语言', link: '/guide/i18n' },
@@ -65,6 +68,7 @@ export default {
         },
         {
           text: '维护',
+          collapsed: false,
           items: [
             { text: '常见问题', link: '/guide/faq' },
           ],
@@ -73,6 +77,7 @@ export default {
       '/api/': [
         {
           text: 'API 参考',
+          collapsed: false,
           items: [
             { text: '总览', link: '/api/' },
             { text: 'EnumEnhance', link: '/api/enum-enhance' },
@@ -108,7 +113,7 @@ export default {
 
     lastUpdatedText: '最后更新',
     docFooter: { prev: '上一页', next: '下一页' },
-    outline: { level: [2, 3], label: '本页目录' },
+    outline: { level: [2, 3], label: '本页内容 (In this article)' },
     returnToTopLabel: '回到顶部',
     sidebarMenuLabel: '菜单',
     darkModeSwitchLabel: '主题',

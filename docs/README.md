@@ -38,14 +38,15 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 
 ## 主题样式
 
-文档站以 [layui](https://github.com/layui/layui) `2.13.9` 内置 CSS 与组件为主，不再通过低优先级 `@layer` 重新实现组件样式：
+全站按 [MyTSA admin panel](https://initearth.github.io/mytsa-admin-iframe/panel.html) 的后台风格重写，采用 [layui](https://github.com/layui/layui) `2.13.9` 的 `layui-layout-admin` 结构：顶栏 + 深色侧栏 + 页签栏 + 卡片内容区。侧栏宽 230px，折叠后进入 60px 迷你模式；首页和 Markdown 文档页共用同一套框架。
 
-- `docs/.vitepress/theme/index.js` 直接引入 `layui/dist/css/layui.css`，并启用自定义 `Layout.vue`。
-- `Home.vue` 用 `layui-container`、`layui-nav`、`layui-row`、`layui-card`、`layui-btn`、`layui-panel`、`layui-elem-field` 等组件重写首页，内容来自 `docs/index.md` 的 frontmatter。
-- `Layout.vue` 为普通文档页映射 layui 类：表格对应 `layui-table`，引用对应 `layui-elem-quote`，行内代码对应 `layui-code`，按钮对应 `layui-btn`。
-- `custom.css` 只保留少量桥接样式，用于修复 VitePress 与 layui 的布局冲突及品牌色变量，不重复实现 layui 组件。
+- `Layout.vue` 自行组织顶栏、页签栏、左侧菜单和内容卡片，不再依赖 VitePress 默认三栏布局或右侧大纲。
+- 顶栏左侧提供菜单折叠、文档首页和刷新入口；右侧提供搜索（`Ctrl+K` / `/`）、亮/暗模式、主题设置、GitHub 外链、更多面板和移动端目录抽屉。设置面板提供 8 组与 MyTSA 一致的配色，选择结果写入 `localStorage`，刷新后保留。
+- 文档正文保留细线表格、圆角代码块与一键复制、Note / Tip / Warning / Danger 提示块、阅读反馈和卡片式上一篇/下一篇；本页大纲改为正文卡片内的横向链接。
+- `Home.vue` 是后台工作台风格的首页内容：项目概览、快速安装、核心能力和文档导航，数据来自 `docs/index.md` 的 frontmatter。首页不再使用独立的 Hero 页面。
+- `custom.css` 的变量与参考项目的 `theme/admin/css/variables.css` 对齐，负责面板尺寸、迷你侧栏、页签/卡片样式、工作台首页和 VitePress 正文桥接。
 
-调整颜色时优先修改 `custom.css` 顶部的 `--vp-c-brand-*` 等变量，不要直接修改 `node_modules` 中的 layui 文件。
+默认配色可在 `custom.css` 顶部的 `--docs-accent`、`--docs-side-bg`、`--docs-header-bg` 等变量中调整；新增可选配色时同步修改 `Layout.vue` 的 `colorSchemes`，不要直接修改 `node_modules` 中的 layui 文件。
 
 ## 内容结构
 
@@ -54,10 +55,10 @@ docs/
 ├── .vitepress/
 │   ├── config.js
 │   └── theme/
-│       ├── Home.vue          layui 组件首页
-│       ├── Layout.vue        首页切换与文档页组件映射
+│       ├── Home.vue          工作台首页内容
+│       ├── Layout.vue        统一后台框架与主题设置
 │       ├── index.js          主题入口与 layui CSS 引入
-│       └── custom.css        少量桥接样式
+│       └── custom.css        布局尺寸、正文桥接与首页样式
 ├── index.md                  首页数据与 frontmatter
 ├── changelog.md              版本说明（不维护根目录 CHANGELOG.md）
 ├── guide/                    使用指南
