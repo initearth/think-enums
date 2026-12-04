@@ -643,7 +643,8 @@ function openSettings() {
     layuiApi.layer.open({
       type: 1,
       title: false,
-      closeBtn: 1,
+      closeBtn: 0,
+      skin: 'docs-settings-skin',
       area: ['280px', '100%'],
       offset: 'rt',
       anim: 'slideLeft',
@@ -857,20 +858,6 @@ watch(
     :class="{ 'mytsa-mini': sideCollapsed }"
   >
     <div class="layui-header docs-header">
-      <div
-        class="layui-logo docs-side-logo"
-        title="返回文档首页"
-      >
-        <a :href="withBase('/')">
-          <img
-            class="logo"
-            :src="withBase(siteLogo)"
-            alt=""
-          >
-          <span class="title">think-enums</span>
-        </a>
-      </div>
-
       <ul class="layui-nav layui-layout-left docs-header-left">
         <li
           class="layui-nav-item"
@@ -991,8 +978,22 @@ watch(
       </ul>
     </div>
 
-    <div class="layui-side layui-bg-black docs-side">
+    <div class="layui-side docs-side">
       <div class="layui-side-scroll">
+        <div
+          class="layui-logo docs-side-logo"
+          title="返回文档首页"
+        >
+          <a :href="withBase('/')">
+            <img
+              class="logo"
+              :src="withBase(siteLogo)"
+              alt=""
+            >
+            <span class="title">think-enums</span>
+          </a>
+        </div>
+
         <div id="side">
           <ul
             lay-filter="docs-sidebar"
@@ -1103,12 +1104,6 @@ watch(
 
     <div class="layui-body docs-body">
       <div class="mytsa-tab-page docs-tab-page">
-        <div class="layui-tab-title docs-tab-title">
-          <li class="layui-this">
-            <span class="mytsa-tab-page-active" />
-            <span class="title">{{ isHome ? '文档首页' : page?.title || '文档首页' }}</span>
-          </li>
-        </div>
         <div class="layui-tab-item layui-show">
           <div class="docs-body-inner">
             <div class="docs-main-column">
