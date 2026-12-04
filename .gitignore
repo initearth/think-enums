@@ -2,3 +2,10 @@
 /.phpunit.cache/
 /composer.lock
 /build/
+
+node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+.DS_Store
+*.log
+docs/public/api/generated/

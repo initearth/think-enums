@@ -22,6 +22,8 @@
 - 生命周期：描述与语言快照按 LRU 限制，适配常驻进程
 - 框架集成：ThinkPHP 服务发现自动注册，可选静态门面
 
+完整文档见 [在线文档](https://initearth.github.io/think-enums/latest/)。
+
 ## 环境要求
 
 | 项目 | 要求 |

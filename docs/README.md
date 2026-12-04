@@ -1,0 +1,49 @@
+# 文档站
+
+本目录是 `think-enums` 的 VitePress 文档源，发布到 GitHub Pages 的 `/latest/` 与版本标签目录。
+
+## 本地开发
+
+在仓库根目录运行：
+
+```bash
+npm install
+npm run docs:dev      # http://localhost:5173/think-enums/
+npm run docs:build    # 产物在 docs/.vitepress/dist
+npm run docs:preview
+```
+
+`base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：
+
+```bash
+VITEPRESS_BASE=/ npm run docs:dev
+```
+
+## 发布流程
+
+`.github/workflows/docs.yml` 在以下情况触发：
+
+- 推送 `v*` tag：构建后发布到 `/<tag>/` 与 `/latest/`
+- 手动运行：Actions → docs → Run workflow
+
+发布使用 `peaceiris/actions-gh-pages`，`keep_files: true` 保留历史版本目录。仓库 Settings → Pages 需选择 **Deploy from a branch**，分支 `gh-pages`、目录 `/ (root)`。
+
+## 配置说明
+
+`docs/.vitepress/config.js` 顶部常量维护仓库、包名与标题。修改 `REPO` 后，`base` 会随之变化，静态资源路径也会同步调整。
+
+配置直接导出普通对象，没有引入 `defineConfig` 辅助函数；这避免了当前 Windows 环境下 VitePress 1.6.x 构建阶段的模块解析问题，不影响站点功能。
+
+## 内容结构
+
+```text
+docs/
+├── .vitepress/config.js
+├── index.md              版本选择页
+├── changelog.md          版本说明（不维护根目录 CHANGELOG.md）
+├── guide/                使用指南
+├── api/                  API 参考
+└── public/               logo / favicon
+```
+
+新增页面后，记得同步更新 `config.js` 的 `nav` 或 `sidebar`。

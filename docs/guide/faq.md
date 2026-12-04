@@ -1,0 +1,39 @@
+# 常见问题
+
+## 枚举相关
+
+**Q：必须继承某个基类吗？**
+
+不需要。只需在枚举中 `use Initearth\ThinkEnums\support\EnumEnhance`。需要类型约束时再实现 `EnhancedEnum`。
+
+**Q：`hasValue('1')` 为什么是 `false`？**
+
+backing value 严格区分类型。整数枚举 `UserType: int` 的 `1` 与字符串 `'1'` 不相等。需要保留值类型时可使用 `valueKey()` 与 `mapByValueKey()`。
+
+**Q：两个 case 使用同一个 value 会怎样？**
+
+按值解析会抛 `DuplicateValueException`，`try*` 系列返回 `null`，`toSelectArray()` 抛异常，`map()` 跳过歧义值。启动时建议调用 `assertUniqueValues()` 自检。
+
+## 多语言相关
+
+**Q：语言包键该写完整类名还是短类名？**
+
+推荐完整类名，例如 `App\Enums\UserType::class`。短类名仅在无命名冲突时作为兜底。
+
+**Q：可以在没有 ThinkPHP 的项目里使用吗？**
+
+解析、比较、导出等语义 API 只需要 Composer 自动加载。描述 API 依赖 `EnumI18n` 与 `think\Lang`，因此仍需要本包依赖中的 ThinkPHP 组件。
+
+**Q：切换语言后需要手动清缓存吗？**
+
+不需要。描述缓存的指纹包含语言集、分组、类名与 case 名，切换语言集后会自然命中不同条目。
+
+## 部署相关
+
+**Q：文档站链接打不开？**
+
+文档按版本发布，地址中通常带 `/latest/` 或版本号。直接访问站点根路径只会看到版本选择页。
+
+**Q：服务发现后门面仍然不可用？**
+
+请确认已执行 `php think service:discover`，并且 `EnumLabel` 调用发生在容器初始化之后。
