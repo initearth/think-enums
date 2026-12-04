@@ -483,12 +483,6 @@ function bindSearch(root, close) {
   })
 }
 
-function bindDrawerLinks(root, close) {
-  root.querySelectorAll('a[data-link]').forEach((link) => {
-    link.addEventListener('click', () => close(), { signal: lifecycle.signal })
-  })
-}
-
 function bindSettings(root) {
   const markActive = () => {
     root.querySelectorAll('[data-mode]').forEach((button) => {
@@ -560,49 +554,6 @@ function openSearch() {
   }
 
   openFallbackModal(html, 'search', bindSearch)
-}
-
-function openMobileMenu() {
-  if (activeLayer) closeActiveLayer()
-
-  const links = searchItems.value
-    .map(
-      (item) => `
-        <a href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
-          <span>${escapeHtml(item.text)}</span>
-          <code>${escapeHtml(item.link)}</code>
-        </a>
-      `,
-    )
-    .join('')
-
-  const html = `<div class="docs-mobile-drawer" role="dialog" aria-modal="true" aria-label="文档目录"><strong>文档目录</strong>${links}</div>`
-
-  if (layuiApi?.layer) {
-    let controller = null
-    layuiApi.layer.open({
-      type: 1,
-      title: false,
-      closeBtn: 1,
-      shadeClose: true,
-      scrollbar: false,
-      offset: 'l',
-      area: ['280px', '100%'],
-      content: html,
-      success(layero, index) {
-        if (disposed) return
-        controller = createLayerController('menu', () => layuiApi?.layer?.close(index))
-        bindLayerContent(layero, '.docs-mobile-drawer', bindDrawerLinks, controller.close)
-      },
-      end() {
-        controller?.end()
-        if (activeLayer?.type === 'menu' && !controller) activeLayer = null
-      },
-    })
-    return
-  }
-
-  openFallbackModal(html, 'menu', bindDrawerLinks)
 }
 
 function openSettings() {
@@ -884,7 +835,7 @@ watch(
             @click="refreshPage"
           />
         </li>
-        <li class="layui-nav-item">
+        <li class="layui-nav-item layui-hide-xs">
           <button
             class="docs-header-btn docs-search-trigger"
             type="button"
@@ -899,25 +850,25 @@ watch(
       </ul>
 
       <ul class="layui-nav layui-layout-right docs-header-right">
-        <li class="layui-nav-item">
+        <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/')"
             :class="{ 'layui-this': currentPath === '/' }"
           >文档首页</a>
         </li>
-        <li class="layui-nav-item">
+        <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/guide/quickstart')"
             :class="{ 'layui-this': currentPath === '/guide/quickstart' }"
           >快速开始</a>
         </li>
-        <li class="layui-nav-item">
+        <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/api/')"
             :class="{ 'layui-this': currentPath.startsWith('/api/') }"
           >API 总览</a>
         </li>
-        <li class="layui-nav-item">
+        <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/changelog')"
             :class="{ 'layui-this': currentPath === '/changelog' }"
@@ -936,7 +887,7 @@ watch(
             />
           </button>
         </li>
-        <li class="layui-nav-item layui-show-sm-inline-block">
+        <li class="layui-nav-item layui-show-sm-inline-block layui-hide-xs">
           <a
             href="https://github.com/initearth/think-enums"
             target="_blank"
@@ -951,18 +902,8 @@ watch(
             </svg>
           </a>
         </li>
-        <li class="layui-nav-item layui-show-xs-inline-block layui-hide-sm">
-          <button
-            class="docs-header-btn"
-            type="button"
-            aria-label="打开文档目录"
-            @click="openMobileMenu"
-          >
-            <i class="layui-icon layui-icon-spread-left" />
-          </button>
-        </li>
         <li
-          class="layui-nav-item layui-hide-xs"
+          class="layui-nav-item"
           lay-unselect
         >
           <button
@@ -1087,18 +1028,6 @@ watch(
             </li>
           </ul>
         </div>
-        <ul class="mytsa-side-links docs-side-links">
-          <li>
-            <a
-              href="https://github.com/initearth/think-enums"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <i class="layui-icon layui-icon-github" />
-              <span>GitHub</span>
-            </a>
-          </li>
-        </ul>
       </div>
     </div>
 
