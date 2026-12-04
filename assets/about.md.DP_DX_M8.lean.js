@@ -1,0 +1,1 @@
+import{_ as e,o as t,c as r,a2 as i}from"./chunks/framework.CTtj3ffA.js";const d=JSON.parse('{"title":"关于我们","description":"","frontmatter":{},"headers":[],"relativePath":"about.md","filePath":"about.md"}'),n={name:"about.md"};function o(l,a,s,h,u,c){return t(),r("div",null,[...a[0]||(a[0]=[i("",6)])])}const p=e(n,[["render",o]]);export{d as __pageData,p as default};
