@@ -1503,8 +1503,15 @@ body .layui-layer-shade {
     gap: 8px;
   }
 
-  .docs-layout .docs-header-left {
-    left: var(--docs-side-width);
+  .docs-layout.layui-layout-admin .layui-header {
+    z-index: var(--z-toast);
+  }
+
+  .docs-layout .docs-header-left,
+  .docs-layout.mytsa-mini .docs-header-left {
+    left: 0;
+    transform: none;
+    z-index: var(--z-toast);
     padding-left: 10px;
     padding-right: 10px;
   }
