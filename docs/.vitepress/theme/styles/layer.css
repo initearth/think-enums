@@ -1,0 +1,22 @@
+/* ---------- Layui layer ---------- */
+
+body .layui-layer {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--docs-radius);
+  box-shadow: var(--docs-shadow);
+  overflow: visible;
+}
+
+.layui-layer.docs-settings-skin {
+  border-radius: 0;
+}
+
+body .layui-layer-shade {
+  background: rgba(1, 4, 9, 0.6);
+}
+
+.layui-layer-content {
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+}
+

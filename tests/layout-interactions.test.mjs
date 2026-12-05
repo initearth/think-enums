@@ -1,0 +1,180 @@
+/* global AbortController, setTimeout */
+import assert from 'node:assert/strict'
+import { afterEach, test } from 'node:test'
+import { Window } from 'happy-dom'
+import {
+  COLOR_STORAGE_KEY,
+  LEGACY_COLOR_STORAGE_KEY,
+  LEGACY_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+} from '../docs/.vitepress/theme/color-schemes.js'
+import { useTheme } from '../docs/.vitepress/theme/composables/useTheme.js'
+import { useOverlayLayer } from '../docs/.vitepress/theme/composables/useOverlayLayer.js'
+import { useSearch } from '../docs/.vitepress/theme/composables/useSearch.js'
+import { useNavigation } from '../docs/.vitepress/theme/composables/useNavigation.js'
+import { useCopyCode } from '../docs/.vitepress/theme/composables/useCopyCode.js'
+import { useToc } from '../docs/.vitepress/theme/composables/useToc.js'
+
+function setupDom(html = '') {
+  const win = new Window({ url: 'https://example.test/' })
+  win.document.body.innerHTML = html
+  globalThis.window = win
+  globalThis.document = win.document
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: win.navigator })
+  globalThis.Element = win.Element
+  globalThis.HTMLElement = win.HTMLElement
+  win.Element.prototype.getClientRects = () => [{ width: 1, height: 1 }]
+  win.Element.prototype.scrollIntoView = () => {}
+  return win
+}
+
+afterEach(() => {
+  globalThis.window = undefined
+  globalThis.document = undefined
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: undefined })
+})
+
+test('useTheme migrates legacy preferences and persists toggles', () => {
+  const win = setupDom('<meta name="theme-color" content="#ffffff">')
+  win.localStorage.setItem(LEGACY_THEME_STORAGE_KEY, 'dark')
+  win.localStorage.setItem(LEGACY_COLOR_STORAGE_KEY, 'blue')
+  win.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
+
+  const theme = useTheme()
+  theme.attachSystemListener()
+
+  assert.equal(theme.dark.value, true)
+  assert.equal(theme.activeColor.value, 'blue')
+  assert.equal(win.document.documentElement.classList.contains('dark'), true)
+
+  theme.toggleTheme()
+  assert.equal(theme.dark.value, false)
+  assert.equal(win.localStorage.getItem(THEME_STORAGE_KEY), 'light')
+  assert.ok(win.localStorage.getItem(COLOR_STORAGE_KEY))
+  theme.detachSystemListener()
+})
+
+test('useOverlayLayer traps Tab and restores the active layer state', () => {
+  const win = setupDom('<div id="dialog"><button autofocus>first</button><button>last</button></div>')
+  const signal = new AbortController().signal
+  const overlay = useOverlayLayer({ signal, scheduleFrame: (callback) => callback() })
+  const dialog = win.document.getElementById('dialog')
+  const buttons = [...dialog.querySelectorAll('button')]
+
+  overlay.createLayerController('search', () => {}, dialog)
+  assert.equal(overlay.hasActiveLayer(), true)
+
+  buttons[1].focus()
+  win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  assert.equal(win.document.activeElement, buttons[0])
+
+  buttons[0].focus()
+  win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }))
+  assert.equal(win.document.activeElement, buttons[1])
+
+  overlay.closeActiveLayer()
+  assert.equal(overlay.hasActiveLayer(), false)
+})
+
+test('useSearch renders results and wraps keyboard selection', async () => {
+  const win = setupDom('<input id="input"><p id="status"></p><div id="list"></div>')
+  win.fetch = async () => ({
+    ok: true,
+    json: async () => [{ text: 'API', link: '/api/', summary: 'api summary' }],
+  })
+
+  const search = useSearch({
+    withBase: (path) => path,
+    externalAttrs: () => '',
+    signal: new AbortController().signal,
+    scheduleFrame: (callback) => callback(),
+    isDisposed: () => false,
+    overlay: {},
+  })
+  await search.loadSearchItems()
+
+  const input = win.document.getElementById('input')
+  const status = win.document.getElementById('status')
+  const list = win.document.getElementById('list')
+  assert.equal(search.renderSearchResults('API', list, { input, status }), 1)
+  assert.equal(input.getAttribute('aria-expanded'), 'true')
+  assert.match(status.textContent, /1/)
+
+  assert.equal(search.setActiveSearchResult(input, list, -1), 0)
+  assert.equal(input.getAttribute('aria-activedescendant'), 'docs-search-result-0')
+  assert.equal(search.setActiveSearchResult(input, list, 1), 0)
+})
+
+test('useNavigation opens the mobile drawer and restores focus', async () => {
+  const win = setupDom('<div id="side"><a href="/guide/">guide</a></div><button id="toggle">toggle</button>')
+  win.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+
+  const navigation = useNavigation({
+    site: { value: { base: '/', themeConfig: { sidebar: [] } } },
+    page: { value: { relativePath: 'guide/faq.md' } },
+    scheduleFrame: (callback) => callback(),
+  })
+  navigation.attachMobileListener()
+
+  const toggle = win.document.getElementById('toggle')
+  const firstLink = win.document.querySelector('#side a')
+  navigation.toggleSidebar({ currentTarget: toggle })
+
+  assert.equal(navigation.mobileSidebarOpen.value, true)
+  assert.equal(win.document.activeElement, firstLink)
+
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  navigation.toggleSidebar()
+  assert.equal(navigation.mobileSidebarOpen.value, false)
+  assert.equal(win.document.activeElement, toggle)
+  navigation.disposeNavigation()
+})
+
+test('useCopyCode falls back to execCommand and resets button state', async () => {
+  const win = setupDom('<div class="vp-doc"><div class="language-php"><pre><code>echo 1;</code></pre></div></div>')
+  Object.defineProperty(win.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async () => { throw new Error('unavailable') } },
+  })
+  win.document.execCommand = () => true
+  const messages = []
+  const copy = useCopyCode({
+    signal: new AbortController().signal,
+    toast: (message) => messages.push(message),
+  })
+
+  copy.applyDocsEnhancements()
+  const button = win.document.querySelector('.docs-copy-btn')
+  assert.ok(button)
+  button.click()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  assert.equal(button.textContent, '已复制')
+  assert.deepEqual(messages, ['已复制'])
+  copy.disposeCopyTimers()
+})
+
+test('useToc tracks the nearest heading in the scroll container', () => {
+  const win = setupDom(`
+    <div class="docs-layout"><div class="layui-tab-item"></div></div>
+    <div class="docs-content-card"><div class="vp-doc">
+      <h2 id="section-a">A</h2>
+      <h3 id="section-b">B</h3>
+    </div></div>
+  `)
+  const scroller = win.document.querySelector('.layui-tab-item')
+  Object.defineProperty(scroller, 'scrollTop', { configurable: true, writable: true, value: 0 })
+  Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 100 })
+  Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 1000 })
+  scroller.getBoundingClientRect = () => ({ top: 0 })
+  win.document.getElementById('section-a').getBoundingClientRect = () => ({ top: 200 })
+  win.document.getElementById('section-b').getBoundingClientRect = () => ({ top: 50 })
+
+  const toc = useToc({ signal: new AbortController().signal })
+  toc.collectHeadings()
+  toc.refreshDocsScroller()
+  toc.updateActiveHeading()
+
+  assert.equal(toc.activeHeading.value, 'section-b')
+  toc.disposeToc()
+})

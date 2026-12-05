@@ -1,0 +1,152 @@
+/* ---------- Sidebar ---------- */
+
+.docs-layout.layui-layout-admin .layui-side {
+  top: 0;
+  left: 0;
+  width: var(--docs-side-width);
+  box-shadow: 2px 0 6px rgba(0, 21, 41, 0.2);
+  z-index: var(--z-side);
+  background-color: var(--docs-side-bg);
+  color: var(--docs-side-text);
+  transition: transform var(--docs-side-duration) var(--docs-side-ease);
+}
+
+.docs-layout .layui-side-scroll {
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--docs-side-width);
+  height: 100%;
+  background-color: var(--docs-side-bg);
+}
+
+.docs-layout .layui-side-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.docs-layout #side {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.docs-layout .mytsa-nav-tree {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: transparent;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item,
+.docs-layout .mytsa-nav-tree .layui-nav-item > a,
+.docs-layout .mytsa-nav-tree .layui-nav-item > button,
+.docs-layout .mytsa-nav-tree .layui-nav-child,
+.docs-layout .mytsa-nav-tree .layui-nav-child dd,
+.docs-layout .mytsa-nav-tree .layui-nav-child dd a {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-itemed > .layui-nav-child {
+  display: block;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item a,
+.docs-layout .mytsa-nav-tree .layui-nav-item > button {
+  color: var(--docs-side-text);
+  font-size: 14px;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item > a,
+.docs-layout .mytsa-nav-tree .layui-nav-item > button {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  line-height: 20px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  transition: padding var(--docs-side-duration) var(--docs-side-ease);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item > button {
+  padding-left: 20px;
+  padding-right: 20px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item > a span,
+.docs-layout .mytsa-nav-tree .layui-nav-item > button span {
+  display: inline;
+  max-width: 160px;
+  opacity: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity var(--docs-side-duration) var(--docs-side-ease) 0.08s;
+}
+
+.docs-layout .mytsa-nav-tree > .layui-nav-item > a:hover,
+.docs-layout .mytsa-nav-tree > .layui-nav-item > button:hover {
+  background-color: transparent;
+}
+
+.docs-layout .mytsa-nav-tree > .layui-nav-item:not(.layui-nav-itemed):not(.layui-this) > a:hover,
+.docs-layout .mytsa-nav-tree > .layui-nav-item:not(.layui-nav-itemed):not(.layui-this) > button:hover {
+  color: var(--docs-side-text);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-child dd a:hover,
+.docs-layout .mytsa-nav-tree .layui-nav-child dd button:hover {
+  background-color: var(--docs-hover-fill);
+  color: var(--docs-accent-text);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-itemed > a {
+  color: var(--docs-accent-text);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item.layui-this > a {
+  color: var(--docs-accent-text);
+  background-color: transparent;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-item > a .layui-icon:first-child,
+.docs-layout .mytsa-nav-tree .layui-nav-item > button .layui-icon:first-child {
+  margin-right: 8px;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-child {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-child dd a {
+  padding-left: 42px;
+  color: var(--docs-side-text);
+}
+
+.docs-layout .mytsa-nav-tree .docs-nav-subitem > a {
+  color: var(--docs-side-text);
+  font-weight: 500;
+}
+
+.docs-layout .mytsa-nav-tree .docs-nav-subitem > .docs-nav-subchild {
+  display: block;
+}
+
+.docs-layout .mytsa-nav-tree .docs-nav-subchild {
+  background-color: transparent;
+}
+
+.docs-layout .mytsa-nav-tree .docs-nav-subchild dd a {
+  padding-left: 56px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-child dd.layui-this,
+.docs-layout .mytsa-nav-tree .layui-nav-child dd.layui-this a {
+  background-color: transparent;
+  color: var(--docs-accent-text);
+}
+

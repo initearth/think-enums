@@ -1,0 +1,48 @@
+/* ---------- Mini sidebar ---------- */
+
+.docs-layout.mytsa-mini .layui-side {
+  transform: translateX(calc(-1 * var(--docs-side-shift)));
+}
+
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > a span,
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > button span {
+  max-width: 0;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-more {
+  display: none;
+}
+
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-child {
+  display: none;
+}
+
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > a,
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > button {
+  padding: 12px 0;
+  /* Keep the icon inside the visible strip after the sidebar is translated left. */
+  padding-left: calc(var(--docs-side-width) - (var(--docs-side-mini-width) + 14px) / 2);
+  justify-content: flex-start;
+}
+
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > a .layui-icon,
+.docs-layout.mytsa-mini .mytsa-nav-tree .layui-nav-item > button .layui-icon {
+  margin: 0;
+}
+
+.docs-layout.mytsa-mini .docs-header-left {
+  transform: translateX(calc(-1 * var(--docs-side-shift)));
+}
+
+.docs-layout.layui-layout-admin.mytsa-mini .layui-body {
+  left: var(--docs-side-mini-width);
+  width: calc(100% - var(--docs-side-mini-width));
+}
+
+.docs-layout.layui-layout-admin.mytsa-mini .docs-tab-page {
+  margin-left: 0;
+  width: 100%;
+}
+

@@ -1,0 +1,121 @@
+/* MyTSA admin panel shell, aligned with dist/theme/admin/css/variables.css. */
+:root {
+  color-scheme: light;
+  --docs-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --docs-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --docs-radius: 4px;
+  --docs-shadow: 0 1px 2px rgba(0, 21, 41, 0.06);
+  --docs-side-width: 230px;
+  --docs-side-mini-width: 60px;
+  --docs-side-shift: calc(var(--docs-side-width) - var(--docs-side-mini-width));
+  --docs-side-duration: 0.26s;
+  --docs-side-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --docs-header-height: 60px;
+  --docs-accent: #16baaa;
+  --docs-side-bg: #23292e;
+  --docs-logo-bg: #23292e;
+  --docs-header-bg: #fafafa;
+  --docs-tab-bg: #f7f7f7;
+  --docs-body-bg: #f7f7f7;
+  --docs-card-bg: #fafafa;
+  --docs-text: #333333;
+  --docs-header-text: #000000;
+  --docs-tab-text: #000000;
+  --docs-side-text: #ffffff;
+  --docs-border-muted: rgba(0, 0, 0, 0.08);
+  --docs-side-border: rgba(255, 255, 255, 0.08);
+  --docs-hover-fill: rgba(0, 0, 0, 0.16);
+  --docs-scrollbar-thumb: #e6e6e6;
+  --docs-copy-btn-width: 72px;
+  --z-side: 9999;
+  --z-overlay: 9999;
+  --z-toast: 10000;
+
+  --vp-font-family-base: var(--docs-font-sans);
+  --vp-font-family-mono: var(--docs-font-mono);
+
+  --vp-c-bg: var(--docs-card-bg);
+  --vp-c-bg-alt: #f2f2f2;
+  --vp-c-bg-soft: #f6f6f6;
+  --vp-c-text-1: var(--docs-text);
+  --vp-c-text-2: #5f5f5f;
+  --vp-c-text-3: #6b6b6b;
+  --vp-c-divider: var(--docs-border-muted);
+  --vp-c-brand-1: #0f8f83;
+  --vp-c-brand-2: #09645c;
+  --vp-c-brand-3: var(--docs-accent);
+  --docs-accent-text: var(--vp-c-brand-1);
+  --vp-c-brand-soft: rgba(22, 186, 170, 0.12);
+  --vp-c-code-bg: #f6f6f6;
+
+  --docs-callout-note: #0969da;
+  --docs-callout-tip: var(--docs-accent);
+  --docs-callout-warning: #ffb800;
+  --docs-callout-danger: #ff5722;
+}
+
+.dark {
+  color-scheme: dark;
+  --docs-side-bg: #17171a;
+  --docs-logo-bg: #17171a;
+  --docs-header-bg: #232324;
+  --docs-tab-bg: #232324;
+  --docs-body-bg: #17171a;
+  --docs-card-bg: #232324;
+  --docs-text: rgba(255, 255, 255, 0.8);
+  --docs-header-text: rgba(255, 255, 255, 0.8);
+  --docs-tab-text: rgba(255, 255, 255, 0.8);
+  --docs-border-muted: #484849;
+  --docs-side-border: rgba(255, 255, 255, 0.12);
+  --docs-hover-fill: rgba(255, 255, 255, 0.12);
+  --docs-scrollbar-thumb: #484849;
+
+  --vp-c-bg: var(--docs-card-bg);
+  --vp-c-bg-alt: #2a2a2b;
+  --vp-c-bg-soft: #2a2a2b;
+  --vp-c-text-1: var(--docs-text);
+  --vp-c-text-2: rgba(255, 255, 255, 0.7);
+  --vp-c-text-3: rgba(255, 255, 255, 0.65);
+  --vp-c-divider: var(--docs-border-muted);
+  --vp-c-brand-1: var(--docs-accent);
+  --vp-c-brand-2: #0f8f83;
+  --vp-c-brand-3: var(--docs-accent);
+  --docs-accent-text: var(--vp-c-brand-1);
+  --vp-c-brand-soft: rgba(22, 186, 170, 0.16);
+  --vp-c-code-bg: #2a2a2b;
+
+  --docs-callout-note: #58a6ff;
+  --docs-callout-warning: #d29922;
+  --docs-callout-danger: #f85149;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: hidden;
+  background: var(--docs-body-bg);
+  color: var(--docs-text);
+  font-family: var(--docs-font-sans);
+}
+
+a {
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--docs-scrollbar-thumb);
+}
+

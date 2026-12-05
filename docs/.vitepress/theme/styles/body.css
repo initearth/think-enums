@@ -1,0 +1,43 @@
+/* ---------- Body and page tabs ---------- */
+
+.docs-layout.layui-layout-admin .layui-body {
+  top: var(--docs-header-height);
+  bottom: 0;
+  left: var(--docs-side-mini-width);
+  width: calc(100% - var(--docs-side-mini-width));
+  height: calc(100% - var(--docs-header-height));
+  overflow: hidden;
+  padding-bottom: 0;
+  background-color: var(--docs-body-bg);
+}
+
+.docs-layout .docs-tab-page {
+  margin: 0 0 0 var(--docs-side-shift);
+  width: calc(100% - var(--docs-side-shift));
+  overflow: hidden;
+  height: 100%;
+}
+
+.docs-layout .layui-tab-item {
+  overflow-y: auto;
+  height: 100%;
+}
+
+.docs-body-inner {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.docs-main-column {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+

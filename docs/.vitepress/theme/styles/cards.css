@@ -1,0 +1,77 @@
+/* ---------- Cards ---------- */
+
+.docs-layout .layui-card {
+  border: 1px solid var(--docs-border-muted);
+  border-radius: var(--docs-radius);
+  background-color: var(--docs-card-bg);
+  color: var(--docs-text);
+  box-shadow: var(--docs-shadow);
+}
+
+.docs-layout .layui-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 15px;
+  border-bottom: 1px solid var(--docs-border-muted);
+  color: var(--docs-text);
+  font-size: 14px;
+  line-height: 42px;
+}
+
+.docs-layout .layui-card-body {
+  color: var(--docs-text);
+}
+
+.docs-card-subtitle,
+.docs-card-path {
+  color: var(--vp-c-text-3);
+  font-family: var(--docs-font-mono);
+  font-size: 12px;
+}
+
+.docs-toc-card {
+  position: sticky;
+  top: 10px;
+  flex: 0 0 220px;
+  width: 220px;
+  max-height: calc(100vh - var(--docs-header-height) - 20px);
+  overflow-y: auto;
+}
+
+.docs-toc-card .layui-card-header {
+  font-size: 13px;
+}
+
+.docs-toc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.docs-toc-nav a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: var(--docs-radius);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.docs-toc-nav a.docs-toc-level-3 {
+  padding-left: 22px;
+  color: var(--vp-c-text-3);
+}
+
+.docs-toc-nav a.active,
+.docs-toc-nav a:hover,
+.docs-toc-nav a:focus-visible {
+  background-color: var(--vp-c-brand-soft);
+  color: var(--docs-accent-text);
+}
+
+.docs-layout .docs-pager {
+  margin-top: 0;
+}
+
