@@ -122,3 +122,6 @@ jobs:
 
       - name: Check search anchors
         run: npm run test:anchors
+
+      - name: Check asset budgets
+        run: npm run test:assets

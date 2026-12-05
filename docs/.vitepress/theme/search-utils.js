@@ -56,6 +56,14 @@ export function scoreSearchItem(item, keyword = '') {
   return score
 }
 
+export function searchStatusMessage(status = 'idle', count = 0, hasKeyword = false) {
+  if (status === 'error') return '搜索索引加载失败，请稍后重试'
+  if (status !== 'ready') return '搜索索引加载中…'
+  if (!hasKeyword) return `共 ${count} 条文档`
+
+  return count > 0 ? `找到 ${count} 条结果` : '没有找到匹配页面'
+}
+
 export function rankSearchItems(items = [], keyword = '', limit = 12) {
   const needle = keyword.trim().toLowerCase()
   if (!needle) return items.slice(0, limit)

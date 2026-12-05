@@ -13,7 +13,8 @@ npm run docs:build    # 产物在 docs/.vitepress/dist
 npm run docs:preview
 npm run lint          # ESLint + eslint-plugin-vue
 npm run test:docs     # 索引与主题 JS 单测
-npm run check          # diff / lint / 单测 / 构建
+npm run check          # diff / lint / 单测 / 构建 / 锚点 / 体积预算
+npm run test:assets    # 单独检查构建产物体积
 composer check         # PHP 全量检查
 composer docs:php:check # 单独校验 Markdown 中的 PHP 代码块
 ```
@@ -60,19 +61,44 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 ## 内容结构
 
 ```text
-docs/
-├── .vitepress/
-│   ├── config.js
-│   └── theme/
-│       ├── Home.vue          工作台首页内容
-│       ├── Layout.vue        统一后台框架与主题设置
-│       ├── index.js          主题入口与 layui CSS 引入
-│       └── custom.css        布局尺寸、正文桥接与首页样式
-├── index.md                  首页数据与 frontmatter
-├── changelog.md              版本说明（不维护根目录 CHANGELOG.md）
-├── guide/                    使用指南
-├── api/                      API 参考
-└── public/                   logo / favicon
+think-enums/
+├── .github/
+│   ├── dependabot.yml         依赖更新配置
+│   └── workflows/
+│       ├── ci.yml             质量检查与最低依赖
+│       └── docs.yml           gh-pages 发布
+├── .vscode/settings.json      编辑器文件监听排除
+├── docs/
+│   ├── .vitepress/
+│   │   ├── config.js
+│   │   ├── search-index.js    构建期搜索索引
+│   │   ├── theme/
+│   │   │   ├── Home.vue       工作台首页内容
+│   │   │   ├── Layout.vue     统一后台框架与主题设置
+│   │   │   ├── index.js       主题入口与 layui CSS 引入
+│   │   │   ├── color-schemes.js
+│   │   │   ├── search-utils.js
+│   │   │   └── custom.css     布局尺寸、正文桥接与首页样式
+│   │   ├── cache/             构建缓存（不纳入版本管理/监听）
+│   │   └── dist/              构建产物（不纳入版本管理/监听）
+│   ├── index.md               首页数据与 frontmatter
+│   ├── changelog.md           版本说明（不维护根目录 CHANGELOG.md）
+│   ├── guide/                 使用指南
+│   ├── api/                   API 参考
+│   └── public/                logo / favicon
+├── src/                       库源码
+├── tests/
+│   ├── *.php                  PHPUnit 与检查器单测
+│   ├── *.test.mjs             搜索/主题 JS 单测
+│   └── asset-budget.check.mjs 构建产物体积预算
+├── tools/
+│   ├── check-api-docs.php     API 签名/默认值/枚举成员检查
+│   └── check-doc-php.php      Markdown PHP 代码块语法检查
+├── composer.json
+├── package.json
+├── phpstan.neon
+├── pint.json
+└── README.md
 ```
 
 新增页面后，记得同步更新 `config.js` 的 `nav` 或 `sidebar`。

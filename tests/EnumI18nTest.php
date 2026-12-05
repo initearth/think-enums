@@ -35,6 +35,11 @@ final class EnumI18nTest extends TestCase
         self::assertSame('主持人', $this->i18n()->label(TestIntEnum::MODERATOR));
     }
 
+    public function testKeysAreCaseInsensitive(): void
+    {
+        self::assertSame('大小写不敏感', $this->i18n()->label(TestIntEnum::ADMIN, 'case'));
+    }
+
     public function testFullClassNameWinsOverShortName(): void
     {
         $i18n = $this->i18n();
@@ -202,5 +207,35 @@ final class EnumI18nTest extends TestCase
 
         $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
         self::assertCount($max, $reflection->getValue($i18n));
+    }
+
+    public function testLanguageFileSnapshotsEvictLeastRecentlyUsed(): void
+    {
+        $lang = $this->lang();
+        $i18n = $this->i18n();
+        $max = (new \ReflectionClassConstant(EnumI18n::class, 'MAX_SNAPSHOTS'))->getValue();
+        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
+
+        try {
+            for ($i = 0; $i < $max; $i++) {
+                $lang->setLangSet('snapshot-' . $i);
+                $i18n->label(TestIntEnum::ADMIN);
+            }
+
+            // 清空描述缓存，确保 label() 走到语言快照的 LRU 提升逻辑。
+            (new \ReflectionProperty(EnumI18n::class, 'cache'))->setValue($i18n, []);
+            $lang->setLangSet('snapshot-0');
+            $i18n->label(TestIntEnum::ADMIN);
+
+            $lang->setLangSet('snapshot-new');
+            $i18n->label(TestIntEnum::ADMIN);
+
+            $snapshots = $reflection->getValue($i18n);
+            self::assertArrayHasKey('snapshot-0|enums', $snapshots);
+            self::assertArrayNotHasKey('snapshot-1|enums', $snapshots);
+            self::assertCount($max, $snapshots);
+        } finally {
+            $lang->setLangSet('zh-cn');
+        }
     }
 }

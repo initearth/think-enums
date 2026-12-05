@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { escapeHtml, highlightHtml, rankSearchItems, scoreSearchItem } from '../docs/.vitepress/theme/search-utils.js'
+import { escapeHtml, highlightHtml, rankSearchItems, scoreSearchItem, searchStatusMessage } from '../docs/.vitepress/theme/search-utils.js'
 
 test('escapeHtml prevents markup injection', () => {
   assert.equal(escapeHtml('<img src=x onerror="alert(1)">'), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;')
@@ -9,6 +9,14 @@ test('escapeHtml prevents markup injection', () => {
 test('highlightHtml marks keyword matches without double escaping', () => {
   assert.equal(highlightHtml('Enum Enhance <script>', 'enum'), '<mark>Enum</mark> Enhance &lt;script&gt;')
   assert.equal(highlightHtml('<b>Enum</b>', 'enum'), '&lt;b&gt;<mark>Enum</mark>&lt;/b&gt;')
+})
+
+test('searchStatusMessage covers loading, empty and result states', () => {
+  assert.equal(searchStatusMessage('loading'), '搜索索引加载中…')
+  assert.equal(searchStatusMessage('error'), '搜索索引加载失败，请稍后重试')
+  assert.equal(searchStatusMessage('ready', 12), '共 12 条文档')
+  assert.equal(searchStatusMessage('ready', 3, true), '找到 3 条结果')
+  assert.equal(searchStatusMessage('ready', 0, true), '没有找到匹配页面')
 })
 
 test('scoreSearchItem prioritizes title over link and summary', () => {

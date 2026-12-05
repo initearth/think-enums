@@ -23,7 +23,7 @@ import {
   LEGACY_THEME_STORAGE_KEY,
   LEGACY_COLOR_STORAGE_KEY,
 } from './color-schemes.js'
-import { escapeHtml, highlightHtml, rankSearchItems } from './search-utils.js'
+import { escapeHtml, highlightHtml, rankSearchItems, searchStatusMessage } from './search-utils.js'
 import Home from './Home.vue'
 
 // 直接从 app provides 读取 VitePress 数据，避免 Windows 盘符大小写导致
@@ -72,9 +72,12 @@ let toastTimer = null
 let themeQuery = null
 let mobileQuery = null
 let sidebarReturnFocus = null
+const isMobile = ref(false)
 const syncSidebarForViewport = () => {
-  if (mobileQuery?.matches) sideCollapsed.value = true
+  isMobile.value = mobileQuery?.matches ?? false
+  if (isMobile.value) sideCollapsed.value = true
 }
+const mobileSidebarOpen = computed(() => isMobile.value && !sideCollapsed.value)
 const copyResetTimers = new WeakMap()
 const copyTimerIds = new Set()
 const frameIds = new Set()
@@ -329,7 +332,7 @@ function renderSearchResults(keyword, listElement, options = {}) {
   }
 
   if (searchStatus.value !== 'ready') {
-    const message = searchStatus.value === 'error' ? '搜索索引加载失败，请稍后重试' : '搜索索引加载中…'
+    const message = searchStatusMessage(searchStatus.value)
     listElement.innerHTML = `<p class="docs-search-empty">${escapeHtml(message)}</p>`
     if (status) status.textContent = message
     clearActive()
@@ -356,8 +359,7 @@ function renderSearchResults(keyword, listElement, options = {}) {
 
   clearActive()
   if (status) {
-    if (!normalized) status.textContent = `共 ${items.length} 条文档`
-    else status.textContent = items.length ? `找到 ${items.length} 条结果` : '没有找到匹配页面'
+    status.textContent = searchStatusMessage('ready', items.length, Boolean(normalized))
   }
   input?.setAttribute('aria-expanded', String(items.length > 0))
   return items.length
@@ -868,7 +870,11 @@ function onKeydown(event) {
     if (activeLayer) {
       event.preventDefault()
       closeActiveLayer()
+    } else if (mobileSidebarOpen.value) {
+      event.preventDefault()
+      toggleSidebar()
     }
+
     return
   }
 
@@ -972,7 +978,10 @@ watch(
       href="#docs-main"
     >跳到正文</a>
 
-    <div class="layui-header docs-header">
+    <div
+      class="layui-header docs-header"
+      :inert="mobileSidebarOpen"
+    >
       <ul class="layui-nav layui-layout-left docs-header-left">
         <li
           class="layui-nav-item"
@@ -1209,7 +1218,10 @@ watch(
       </div>
     </div>
 
-    <div class="layui-body docs-body">
+    <div
+      class="layui-body docs-body"
+      :inert="mobileSidebarOpen"
+    >
       <div class="mytsa-tab-page docs-tab-page">
         <div class="layui-tab-item layui-show">
           <div class="docs-body-inner">

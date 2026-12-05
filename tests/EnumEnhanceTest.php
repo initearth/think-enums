@@ -86,8 +86,11 @@ final class EnumEnhanceTest extends TestCase
     public function testDuplicateValueIsAmbiguous(): void
     {
         self::assertTrue(DuplicateValueEnum::hasAmbiguousValue(1));
+        self::assertFalse(DuplicateValueEnum::hasValue(1));
         self::assertNull(DuplicateValueEnum::tryFromValue(1));
         self::assertNull(DuplicateValueEnum::tryGuess(1));
+        self::assertNull(DuplicateValueEnum::tryResolve(1));
+        self::assertNull(DuplicateValueEnum::tryResolve(1, ResolveMode::VALUE));
 
         $this->expectException(DuplicateValueException::class);
         DuplicateValueEnum::fromValue(1);

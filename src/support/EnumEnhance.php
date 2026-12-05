@@ -221,7 +221,7 @@ trait EnumEnhance
     /**
      * 批量按 backing value 实例化；普通非法值聚合报告，歧义值立即中断。
      *
-     * @param list<bool|float|int|object|string|null> $values
+     * @param list<mixed> $values 只接受 int|string，其它类型会聚合为错误
      *
      * @return list<static>
      *
