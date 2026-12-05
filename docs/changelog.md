@@ -25,6 +25,7 @@ title: 版本说明
 - CI 统一通过 `composer check` 运行 PHP 质量检查；PHPStan 提升到 level 8。
 - 搜索结果状态文案集中为可测试函数，移动端抽屉打开时背景进入 `inert` 状态。
 - 文档结构与维护说明同步到当前仓库布局。
+- 左侧菜单一级项不再显示 hover 反馈，hover 效果转移到二级及以下菜单。
 
 ### Fixed
 

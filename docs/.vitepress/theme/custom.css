@@ -399,9 +399,19 @@ a {
   transition: opacity var(--docs-side-duration) var(--docs-side-ease) 0.08s;
 }
 
-.docs-layout .mytsa-nav-tree a:hover,
-.docs-layout .mytsa-nav-tree .layui-nav-item > button:hover {
+.docs-layout .mytsa-nav-tree > .layui-nav-item > a:hover,
+.docs-layout .mytsa-nav-tree > .layui-nav-item > button:hover {
   background-color: transparent;
+}
+
+.docs-layout .mytsa-nav-tree > .layui-nav-item:not(.layui-nav-itemed):not(.layui-this) > a:hover,
+.docs-layout .mytsa-nav-tree > .layui-nav-item:not(.layui-nav-itemed):not(.layui-this) > button:hover {
+  color: var(--docs-side-text);
+}
+
+.docs-layout .mytsa-nav-tree .layui-nav-child dd a:hover,
+.docs-layout .mytsa-nav-tree .layui-nav-child dd button:hover {
+  background-color: var(--docs-hover-fill);
   color: var(--docs-accent-text);
 }
 
