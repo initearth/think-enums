@@ -47,6 +47,49 @@ final class ApiDocsTest extends TestCase
         }
     }
 
+    public function testItDetectsDefaultValueDrift(): void
+    {
+        $root = self::createDocsRoot();
+
+        try {
+            self::replaceInApiDoc($root, 'enum-enhance.md', 'ResolveMode::AUTO', 'ResolveMode::NAME');
+            $message = implode("\n", \collectApiDocErrors($root));
+
+            self::assertStringContainsString('默认值漂移', $message);
+            self::assertStringContainsString('EnumEnhance::tryResolve()', $message);
+        } finally {
+            self::removeRoot($root);
+        }
+    }
+
+    public function testItRequiresSmallEnumCases(): void
+    {
+        $root = self::createDocsRoot();
+
+        try {
+            self::replaceInApiDoc($root, 'types.md', '| `AUTO` |', '| `AUTO_MODE` |');
+            $message = implode("\n", \collectApiDocErrors($root));
+
+            self::assertStringContainsString('ResolveMode 的枚举成员 AUTO 未出现', $message);
+        } finally {
+            self::removeRoot($root);
+        }
+    }
+
+    public function testItRejectsUnknownEnumCase(): void
+    {
+        $root = self::createDocsRoot();
+
+        try {
+            self::replaceInApiDoc($root, 'types.md', 'HttpStatusCode::NOT_FOUND', 'HttpStatusCode::NOT_A_REAL_CASE');
+            $message = implode("\n", \collectApiDocErrors($root));
+
+            self::assertStringContainsString('未知枚举成员 HttpStatusCode::NOT_A_REAL_CASE', $message);
+        } finally {
+            self::removeRoot($root);
+        }
+    }
+
     private static function createDocsRoot(): string
     {
         $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-enums-api-' . bin2hex(random_bytes(6));

@@ -316,9 +316,12 @@ trait EnumEnhance
     {
         $group = self::normalizeGroup($group);
 
-        return self::mapCases(
+        /** @var array<string, string> $labels */
+        $labels = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->name, $i18n->label($case, $group)],
         );
+
+        return $labels;
     }
 
     /**
@@ -330,13 +333,16 @@ trait EnumEnhance
     {
         $group = self::normalizeGroup($group);
 
-        return self::mapCases(
+        /** @var list<array{name: string, value: int|string, description: string}> $rows */
+        $rows = self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
                 'name'        => $case->name,
                 'value'       => $case->value,
                 'description' => $i18n->label($case, $group),
             ]],
         );
+
+        return $rows;
     }
 
     /**
@@ -348,13 +354,16 @@ trait EnumEnhance
     {
         $group = self::normalizeGroup($group);
 
-        return self::mapCases(
+        /** @var list<array{label: string, value: int|string}> $options */
+        $options = self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
                 'label' => $i18n->label($case, $group),
                 'value' => $case->value,
             ]],
             self::uniqueCases(),
         );
+
+        return $options;
     }
 
     /**
@@ -388,9 +397,12 @@ trait EnumEnhance
         self::assertUniqueValues();
         $group = self::normalizeGroup($group);
 
-        return self::mapCases(
+        /** @var array<string, string> $mapped */
+        $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $i18n->label($case, $group)],
         );
+
+        return $mapped;
     }
 
     /**

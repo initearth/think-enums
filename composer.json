@@ -39,6 +39,14 @@
     }
   },
   "scripts": {
+    "check": [
+      "@composer validate --strict",
+      "@test",
+      "@api:check",
+      "@docs:php:check",
+      "@analyse",
+      "@style:check"
+    ],
     "test": "phpunit",
     "api:check": "php tools/check-api-docs.php",
     "docs:php:check": "php tools/check-doc-php.php",

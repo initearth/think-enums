@@ -355,26 +355,19 @@ final class ThinkEnumsLabeler implements EnumLabeler
 ## 测试
 
 ```bash
-composer test
-composer api:check
-composer docs:php:check
-composer analyse
-composer style:check
+composer check
 ```
 
-CI 同时运行 `composer validate --strict`，测试不需要额外数据库或服务端环境。`api:check` 会比对公开方法签名与 `docs/api/` 文档，`docs:php:check` 校验 Markdown 中的 PHP 代码块语法，`analyse` 使用 PHPStan，`style:check` 使用 Pint。
+`composer check` 依次运行 `composer validate --strict`、PHPUnit、API 文档检查、文档 PHP 代码块检查、PHPStan 与 Pint；测试不需要额外数据库或服务端环境。单项命令为 `composer test`、`composer api:check`、`composer docs:php:check`、`composer analyse`、`composer style:check`。
+
+其中 `api:check` 比对公开方法签名、默认值与枚举成员，`docs:php:check` 校验 Markdown 中的 PHP 代码块语法。
 
 ## 贡献
 
 欢迎提交 Issue 与 Pull Request。提交前请运行：
 
 ```bash
-composer validate --strict
-composer test
-composer api:check
-composer docs:php:check
-composer analyse
-composer style:check
+composer check
 ```
 
 ## 变更日志

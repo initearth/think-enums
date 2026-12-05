@@ -28,6 +28,173 @@ function apiDocTargets(): array
     ];
 }
 
+/**
+ * @return array<string, class-string>
+ */
+function apiDocClassMap(): array
+{
+    $map = [];
+    foreach (array_keys(apiDocTargets()) as $class) {
+        $map[(new ReflectionClass($class))->getShortName()] = $class;
+    }
+
+    return $map;
+}
+
+function apiDocResolveClass(string $name, ?string $contextClass): ?string
+{
+    $name = ltrim($name, '\\');
+    if (($name === 'self' || $name === 'static') && $contextClass !== null) {
+        return $contextClass;
+    }
+    if (class_exists($name) || interface_exists($name) || enum_exists($name)) {
+        return $name;
+    }
+
+    return apiDocClassMap()[$name] ?? null;
+}
+
+function apiDocCanonicalValue(mixed $value): string
+{
+    if ($value instanceof UnitEnum) {
+        return (new ReflectionClass($value))->getShortName() . '::' . $value->name;
+    }
+    if (is_array($value)) {
+        $parts = [];
+        foreach ($value as $key => $item) {
+            $parts[] = apiDocCanonicalValue($key) . ' => ' . apiDocCanonicalValue($item);
+        }
+
+        return '[' . implode(', ', $parts) . ']';
+    }
+
+    return var_export($value, true);
+}
+
+function apiDocEvaluateDefault(string $expression, ?string $contextClass): ?string
+{
+    $expression = trim($expression);
+    if ($expression === '') {
+        return null;
+    }
+
+    if (preg_match("/^(['\"])(.*)\\1$/s", $expression, $matches) === 1) {
+        $value = $matches[2];
+        if ($matches[1] === "'") {
+            $value = str_replace(["\\'", '\\\\'], ["'", '\\'], $value);
+        }
+
+        return apiDocCanonicalValue($value);
+    }
+
+    if (preg_match('/^(true|false|null)$/i', $expression, $matches) === 1) {
+        return apiDocCanonicalValue(match (strtolower($matches[1])) {
+            'true' => true,
+            'false' => false,
+            default => null,
+        });
+    }
+
+    if (preg_match('/^-?\d+$/', $expression) === 1) {
+        return apiDocCanonicalValue((int) $expression);
+    }
+    if (preg_match('/^-?\d+\.\d+$/', $expression) === 1) {
+        return apiDocCanonicalValue((float) $expression);
+    }
+    if ($expression === '[]') {
+        return '[]';
+    }
+
+    if (preg_match('/^\\\\?([A-Za-z_][A-Za-z0-9_\\\\]*)::([A-Za-z_]\w*)$/', $expression, $matches) === 1) {
+        $class = apiDocResolveClass($matches[1], $contextClass);
+        if ($class === null) {
+            return null;
+        }
+
+        $constant = $class . '::' . $matches[2];
+
+        return defined($constant) ? apiDocCanonicalValue(constant($constant)) : null;
+    }
+
+    return null;
+}
+
+/**
+ * @return list<string>
+ */
+function apiDocSplitParameters(string $parameterText): array
+{
+    $parts = [];
+    $current = '';
+    $depth = 0;
+    $quote = null;
+    $length = strlen($parameterText);
+
+    for ($index = 0; $index < $length; $index++) {
+        $char = $parameterText[$index];
+        if ($quote !== null) {
+            $current .= $char;
+            if ($char === $quote && ($index === 0 || $parameterText[$index - 1] !== '\\')) {
+                $quote = null;
+            }
+
+            continue;
+        }
+
+        if ($char === "'" || $char === '"') {
+            $quote = $char;
+            $current .= $char;
+
+            continue;
+        }
+        if ($char === '(' || $char === '[' || $char === '{') {
+            $depth++;
+        }
+        if ($char === ')' || $char === ']' || $char === '}') {
+            $depth--;
+        }
+
+        if ($char === ',' && $depth === 0) {
+            $parts[] = trim($current);
+            $current = '';
+
+            continue;
+        }
+
+        $current .= $char;
+    }
+
+    $parts[] = trim($current);
+
+    return array_values(array_filter($parts, static fn (string $part): bool => $part !== ''));
+}
+
+/**
+ * @return array{name: string, type: string, default: string|null}|null
+ */
+function apiDocParseParameter(string $parameter, ?string $contextClass): ?array
+{
+    $expression = null;
+    if (preg_match('/^(.*?)\s*=\s*(.+)$/s', trim($parameter), $matches) === 1) {
+        $parameter = $matches[1];
+        $expression = $matches[2];
+    }
+
+    if (preg_match('/(?:^|\s)\$([A-Za-z_]\w*)\s*$/', $parameter, $matches) !== 1) {
+        return null;
+    }
+
+    $type = trim(substr($parameter, 0, strlen($parameter) - strlen($matches[0])));
+
+    return [
+        'name' => $matches[1],
+        'type' => $type === '' ? 'mixed' : apiDocNormalizeParamType($type),
+        'default' => $expression === null
+            ? null
+            : (apiDocEvaluateDefault($expression, $contextClass) ?? trim($expression)),
+    ];
+}
+
 function apiDocNormalizeType(string $type): string
 {
     $type = trim($type);
@@ -63,31 +230,17 @@ function apiDocNormalizeParamType(string $type): string
 }
 
 /**
- * @return array{name: string, type: string}|null
- */
-function apiDocParseParameter(string $parameter): ?array
-{
-    $parameter = trim((string) preg_replace('/\s*=.*$/s', '', trim($parameter)));
-    if ($parameter === '' || preg_match('/(?:^|\s)\$([A-Za-z_]\w*)\s*$/', $parameter, $matches) !== 1) {
-        return null;
-    }
-
-    $type = trim(substr($parameter, 0, strlen($parameter) - strlen($matches[0])));
-
-    return [
-        'name' => $matches[1],
-        'type' => $type === '' ? 'mixed' : apiDocNormalizeParamType($type),
-    ];
-}
-
-/**
- * @param list<array{name: string, type: string}> $parameters
+ * @param list<array{name: string, type: string, default: string|null}> $parameters
  */
 function apiDocFormatSignature(string $name, array $parameters, string $returnType): string
 {
     $parts = [];
     foreach ($parameters as $parameter) {
-        $parts[] = $parameter['type'] . ' $' . $parameter['name'];
+        $part = $parameter['type'] . ' $' . $parameter['name'];
+        if ($parameter['default'] !== null) {
+            $part .= ' = ' . $parameter['default'];
+        }
+        $parts[] = $part;
     }
 
     $signature = $name . '(' . implode(', ', $parts) . ')';
@@ -107,6 +260,9 @@ function apiDocReflectionSignature(ReflectionMethod $method): string
         $parameters[] = [
             'name' => $parameter->getName(),
             'type' => apiDocNormalizeType(apiDocTypeToString($parameter->getType())),
+            'default' => $parameter->isDefaultValueAvailable()
+                ? apiDocCanonicalValue($parameter->getDefaultValue())
+                : null,
         ];
     }
 
@@ -119,7 +275,9 @@ function apiDocReflectionSignature(ReflectionMethod $method): string
 
 function apiDocSignatureScore(string $signature): int
 {
-    return (str_contains($signature, ':') ? 100 : 0) + substr_count($signature, '$');
+    return (str_contains($signature, ':') ? 100 : 0)
+        + substr_count($signature, '$') * 5
+        + substr_count($signature, ' = ');
 }
 
 /**
@@ -133,18 +291,13 @@ function apiDocRememberSignature(array &$signatures, string $name, string $signa
 }
 
 /**
- * @param string $parameterText
- * @return list<array{name: string, type: string}>|null
+ * @return list<array{name: string, type: string, default: string|null}>|null
  */
-function apiDocParseParameters(string $parameterText): ?array
+function apiDocParseParameters(string $parameterText, ?string $contextClass): ?array
 {
     $parameters = [];
-    foreach (explode(',', $parameterText) as $parameter) {
-        if (trim($parameter) === '') {
-            continue;
-        }
-
-        $parsed = apiDocParseParameter($parameter);
+    foreach (apiDocSplitParameters($parameterText) as $parameter) {
+        $parsed = apiDocParseParameter($parameter, $contextClass);
         if ($parsed === null) {
             return null;
         }
@@ -158,7 +311,7 @@ function apiDocParseParameters(string $parameterText): ?array
 /**
  * @return array<string, string>
  */
-function apiDocParseSignatures(string $markdown): array
+function apiDocParseSignatures(string $markdown, ?string $contextClass = null): array
 {
     $signatures = [];
 
@@ -172,7 +325,7 @@ function apiDocParseSignatures(string $markdown): array
                 continue;
             }
 
-            $parameters = apiDocParseParameters($match[2]);
+            $parameters = apiDocParseParameters($match[2], $contextClass);
             if ($parameters === null) {
                 continue;
             }
@@ -184,7 +337,7 @@ function apiDocParseSignatures(string $markdown): array
 
     if (preg_match_all('/\bfunction\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(?::\s*([A-Za-z_\\\\|?\s<>]+))?/s', $markdown, $matches, PREG_SET_ORDER) > 0) {
         foreach ($matches as $match) {
-            $parameters = apiDocParseParameters($match[2]);
+            $parameters = apiDocParseParameters($match[2], $contextClass);
             if ($parameters === null) {
                 continue;
             }
@@ -195,6 +348,42 @@ function apiDocParseSignatures(string $markdown): array
     }
 
     return $signatures;
+}
+
+/**
+ * @param ReflectionClass<object> $reflection
+ * @return list<string>
+ */
+function apiDocEnumErrors(ReflectionClass $reflection, string $doc, string $relativeDoc): array
+{
+    if (!$reflection->isEnum()) {
+        return [];
+    }
+
+    /** @var class-string<UnitEnum> $enumClass */
+    $enumClass = $reflection->getName();
+    $enum = new ReflectionEnum($enumClass);
+    $shortName = $enum->getShortName();
+    $cases = array_map(static fn (ReflectionEnumUnitCase $case): string => $case->getName(), $enum->getCases());
+    $errors = [];
+
+    if (count($cases) <= 10) {
+        foreach ($cases as $case) {
+            if (preg_match('/\b' . preg_quote($case, '/') . '\b/', $doc) !== 1) {
+                $errors[] = sprintf('%s 的枚举成员 %s 未出现在 %s', $shortName, $case, $relativeDoc);
+            }
+        }
+    }
+
+    if (preg_match_all('/\b' . preg_quote($shortName, '/') . '::([A-Z][A-Z0-9_]*)\b/', $doc, $matches) > 0) {
+        foreach (array_unique($matches[1]) as $case) {
+            if (!in_array($case, $cases, true)) {
+                $errors[] = sprintf('%s 引用了未知枚举成员 %s::%s', $relativeDoc, $shortName, $case);
+            }
+        }
+    }
+
+    return $errors;
 }
 
 /**
@@ -210,7 +399,7 @@ function collectApiDocErrors(string $root, ?array $targets = null): array
         $path = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeDoc);
         $doc = is_file($path) ? file_get_contents($path) : '';
         $doc = $doc === false ? '' : $doc;
-        $documented = apiDocParseSignatures($doc);
+        $documented = apiDocParseSignatures($doc, $class);
 
         $reflection = new ReflectionClass($class);
         $classFile = $reflection->getFileName();
@@ -230,6 +419,8 @@ function collectApiDocErrors(string $root, ?array $targets = null): array
                 $errors[] = sprintf('%s::%s 常量未出现在 %s', $class, $constant->getName(), $relativeDoc);
             }
         }
+
+        array_push($errors, ...apiDocEnumErrors($reflection, $doc, $relativeDoc));
 
         foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             if ($method->getDeclaringClass()->getName() !== $reflection->getName()) {
@@ -256,16 +447,21 @@ function collectApiDocErrors(string $root, ?array $targets = null): array
             }
 
             $expected = apiDocReflectionSignature($method);
-            if ($documented[$name] !== $expected) {
-                $errors[] = sprintf(
-                    '%s::%s() 签名漂移：文档 %s，实际 %s（%s）',
-                    $class,
-                    $name,
-                    $documented[$name],
-                    $expected,
-                    $relativeDoc
-                );
+            if ($documented[$name] === $expected) {
+                continue;
             }
+
+            $withoutDefaults = static fn (string $signature): string => (string) preg_replace('/\s*=\s*[^,)]+/', '', $signature);
+            $kind = $withoutDefaults($documented[$name]) === $withoutDefaults($expected) ? '默认值漂移' : '签名漂移';
+            $errors[] = sprintf(
+                '%s::%s() %s：文档 %s，实际 %s（%s）',
+                $class,
+                $name,
+                $kind,
+                $documented[$name],
+                $expected,
+                $relativeDoc
+            );
         }
     }
 

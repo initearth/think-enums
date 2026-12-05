@@ -13,8 +13,9 @@ npm run docs:build    # 产物在 docs/.vitepress/dist
 npm run docs:preview
 npm run lint          # ESLint + eslint-plugin-vue
 npm run test:docs     # 索引与主题 JS 单测
-npm run check         # diff / lint / 单测 / 构建
-composer docs:php:check # Markdown 中的 PHP 代码块语法
+npm run check          # diff / lint / 单测 / 构建
+composer check         # PHP 全量检查
+composer docs:php:check # 单独校验 Markdown 中的 PHP 代码块
 ```
 
 `base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：

@@ -31,9 +31,6 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Validate composer.json
-        run: composer validate --strict
-
       - name: Get Composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
@@ -48,20 +45,8 @@ jobs:
       - name: Install dependencies
         run: composer update --no-interaction --prefer-dist --no-progress
 
-      - name: PHPUnit
-        run: composer test
-
-      - name: API docs
-        run: composer api:check
-
-      - name: Docs PHP snippets
-        run: composer docs:php:check
-
-      - name: PHPStan
-        run: composer analyse
-
-      - name: Pint
-        run: composer style:check
+      - name: Composer checks
+        run: composer check
 
   lowest:
     name: PHP 8.4 / Lowest dependencies
