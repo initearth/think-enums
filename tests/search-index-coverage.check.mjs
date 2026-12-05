@@ -19,14 +19,7 @@ function decodeEntities(value = '') {
 }
 
 function plainText(value = '') {
-  return decodeEntities(
-    String(value)
-      .replace(/<div class="language-[^"]*"[\s\S]*?<\/div>/g, ' ')
-      .replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, ' ')
-      .replace(/<div class="next-and-prev"[\s\S]*?<\/div>/g, ' ')
-      .replace(/<footer\b[^>]*>[\s\S]*?<\/footer>/g, ' ')
-      .replace(/<[^>]+>/g, ' ')
-  )
+  return decodeEntities(String(value).replace(/<[^>]+>/g, ' '))
     .replace(/\u200b/g, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -67,36 +60,48 @@ function pageTitle(html) {
 }
 
 function sectionAnchors(html) {
-  const anchors = []
-  for (const match of html.matchAll(/<h([23])\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)) {
-    const end = match.index + match[0].length
-    const next = html.slice(end).search(/<h[123]\b/)
-    const body = next === -1 ? html.slice(end) : html.slice(end, end + next)
-    if (plainText(body) === '') continue
+  return [...html.matchAll(/<h([23])\b[^>]*\sid="([^"]+)"[^>]*>/g)].map((match) => match[2])
+}
 
-    anchors.push(match[2])
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) }
   }
-
-  return anchors
 }
 
 export function collectSearchCoverageIssues(rootDir = dist) {
   const indexPath = path.join(rootDir, 'search-index.json')
+  const manifestPath = path.join(rootDir, 'search-index-manifest.json')
   if (!fs.existsSync(indexPath)) return [`缺少构建产物：${indexPath}`]
+  if (!fs.existsSync(manifestPath)) return [`缺少构建产物：${manifestPath}`]
 
-  let entries
-  try {
-    entries = JSON.parse(fs.readFileSync(indexPath, 'utf8'))
-  } catch (error) {
-    return [`search-index.json 解析失败：${error instanceof Error ? error.message : String(error)}`]
+  const entries = readJson(indexPath)
+  const manifest = readJson(manifestPath)
+  if (entries.error) return [`search-index.json 解析失败：${entries.error}`]
+  if (manifest.error) return [`search-index-manifest.json 解析失败：${manifest.error}`]
+  if (!Array.isArray(entries)) return ['search-index.json 必须是数组']
+  if (!manifest || !Array.isArray(manifest.entries) || !Array.isArray(manifest.skipped)) {
+    return ['search-index-manifest.json 必须包含 entries 与 skipped 数组']
   }
 
-  const byLink = new Map(
-    (Array.isArray(entries) ? entries : [])
+  const issues = []
+  if (JSON.stringify(manifest.entries) !== JSON.stringify(entries)) {
+    issues.push('search-index.json 与 manifest.entries 不一致')
+  }
+
+  const entryByLink = new Map(
+    entries
       .filter((entry) => entry && typeof entry === 'object')
       .map((entry) => [String(entry.link ?? ''), entry])
   )
-  const issues = []
+  const skippedLinks = new Set(
+    manifest.skipped
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => String(item.link ?? ''))
+  )
+  const knownLinks = new Set([...entryByLink.keys(), ...skippedLinks])
 
   for (const file of htmlFiles(rootDir).sort()) {
     const pathname = pathnameFromHtml(file, rootDir)
@@ -104,16 +109,17 @@ export function collectSearchCoverageIssues(rootDir = dist) {
 
     const html = contentHtml(fs.readFileSync(file, 'utf8'))
     const title = pageTitle(html)
-    const pageEntry = byLink.get(pathname)
-    if (!pageEntry) {
-      issues.push(`缺少页面条目：${pathname}`)
-    } else if (title !== '' && pageEntry.text !== title) {
+    const pageEntry = entryByLink.get(pathname)
+    if (!pageEntry && !skippedLinks.has(pathname)) {
+      issues.push(`缺少页面条目或跳过说明：${pathname}`)
+    } else if (pageEntry && title !== '' && pageEntry.text !== title) {
       issues.push(`页面标题不一致：${pathname}（索引 ${pageEntry.text}，页面 ${title}）`)
     }
 
     for (const anchor of sectionAnchors(html)) {
-      if (!byLink.has(`${pathname}#${anchor}`)) {
-        issues.push(`缺少小节条目：${pathname}#${anchor}`)
+      const link = `${pathname}#${anchor}`
+      if (!knownLinks.has(link)) {
+        issues.push(`缺少小节条目或跳过说明：${link}`)
       }
     }
   }
@@ -121,30 +127,52 @@ export function collectSearchCoverageIssues(rootDir = dist) {
   return issues
 }
 
-test('search index covers every built page and indexable heading', () => {
+test('search index covers every built page and heading', () => {
   assert.ok(fs.existsSync(dist), `请先运行 npm run docs:build：${dist}`)
   assert.deepEqual(collectSearchCoverageIssues(), [])
 })
 
-test('coverage check reports missing page and heading entries', () => {
+test('coverage check honours manifest skips and reports missing entries', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'think-enums-search-coverage-'))
   try {
+    const entries = [{ link: '/guide/demo', text: 'Wrong', summary: 'intro' }]
+    const manifest = {
+      entries,
+      skipped: [{ link: '/guide/demo#version', reason: 'empty-section-summary' }],
+    }
     fs.mkdirSync(path.join(root, 'guide'), { recursive: true })
     fs.writeFileSync(
       path.join(root, 'guide', 'demo.html'),
       '<main><h1 id="demo">Demo</h1><h2 id="version">Version</h2><h3 id="added">Added</h3><p>Item</p></main>'
     )
     fs.writeFileSync(path.join(root, '404.html'), '<main><h1>404</h1></main>')
-    fs.writeFileSync(
-      path.join(root, 'search-index.json'),
-      JSON.stringify([{ link: '/guide/demo', text: 'Wrong', summary: 'intro' }])
-    )
+    fs.writeFileSync(path.join(root, 'search-index.json'), JSON.stringify(entries))
+    fs.writeFileSync(path.join(root, 'search-index-manifest.json'), JSON.stringify(manifest))
 
     const issues = collectSearchCoverageIssues(root)
     assert.ok(issues.some((issue) => issue.includes('页面标题不一致：/guide/demo')))
-    assert.ok(issues.some((issue) => issue.includes('缺少小节条目：/guide/demo#added')))
+    assert.ok(issues.some((issue) => issue.includes('缺少小节条目或跳过说明：/guide/demo#added')))
     assert.ok(!issues.some((issue) => issue.includes('/guide/demo#version')))
     assert.ok(!issues.some((issue) => issue.includes('404')))
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('coverage check detects manifest and index mismatch', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'think-enums-search-coverage-'))
+  try {
+    fs.writeFileSync(
+      path.join(root, 'search-index.json'),
+      JSON.stringify([{ link: '/guide/demo', text: 'Demo', summary: 'intro' }])
+    )
+    fs.writeFileSync(
+      path.join(root, 'search-index-manifest.json'),
+      JSON.stringify({ entries: [], skipped: [] })
+    )
+
+    const issues = collectSearchCoverageIssues(root)
+    assert.ok(issues.some((issue) => issue.includes('search-index.json 与 manifest.entries 不一致')))
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }

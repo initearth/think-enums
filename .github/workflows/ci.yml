@@ -96,10 +96,20 @@ jobs:
       - name: Generate coverage
         run: |
           mkdir -p build
-          composer test -- --coverage-clover=build/coverage.xml --coverage-text
+          composer test -- --coverage-clover=build/coverage.xml --coverage-html=build/coverage-html --coverage-text
 
       - name: Check coverage threshold
         run: composer coverage:check
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: |
+            build/coverage.xml
+            build/coverage-html
+          if-no-files-found: warn
 
   lowest:
     name: PHP 8.4 / Lowest dependencies
@@ -137,6 +147,34 @@ jobs:
 
       - name: PHPUnit
         run: composer test
+
+  security:
+    name: Dependency / Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Audit PHP dependencies
+        run: composer audit --locked --format=plain
+
+      - name: Audit production npm dependencies
+        run: npm audit --omit=dev --audit-level=high
 
   docs:
     name: Docs / Lint & Build

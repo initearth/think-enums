@@ -7,11 +7,13 @@
 | 类型 | FQCN | 说明 |
 | --- | --- | --- |
 | [EnumEnhance](./enum-enhance.md) | `Initearth\ThinkEnums\support\EnumEnhance` | 枚举语义 trait |
-| `EnhancedEnum` | `Initearth\ThinkEnums\contract\EnhancedEnum` | 可选类型契约 |
+| [EnhancedEnum](./types.md) | `Initearth\ThinkEnums\contract\EnhancedEnum` | 可选类型契约 |
 | [EnumI18n](./enum-i18n.md) | `Initearth\ThinkEnums\i18n\EnumI18n` | 多语言描述服务 |
-| `EnumLabel` | `Initearth\ThinkEnums\facade\EnumLabel` | 静态门面 |
+| [EnumLabel](./enum-i18n.md) | `Initearth\ThinkEnums\facade\EnumLabel` | 静态门面 |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` | ThinkPHP 服务 |
-| [类型与异常](./types.md) | — | `ResolveMode`、`HttpStatusCode`、异常类型 |
+| [HttpStatusCode](./types.md) | `Initearth\ThinkEnums\enums\HttpStatusCode` | HTTP 状态码枚举 |
+| [ResolveMode](./types.md) | `Initearth\ThinkEnums\enums\ResolveMode` | 解析模式枚举 |
+| [DuplicateValueException](./types.md) | `Initearth\ThinkEnums\exception\DuplicateValueException` | 重复值异常 |
 
 ## 静态门面
 

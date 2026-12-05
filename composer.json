@@ -42,6 +42,7 @@
     "check": [
       "@composer validate --strict",
       "@changelog:check",
+      "@public-api:check",
       "@test",
       "@api:check",
       "@docs:php:check",
@@ -52,7 +53,9 @@
     "changelog:sync": "php tools/sync-changelog.php",
     "changelog:check": "php tools/sync-changelog.php --check",
     "changelog:release": "php tools/release-changelog.php",
-    "coverage:check": "php tools/check-coverage.php build/coverage.xml 80",
+    "public-api:sync": "php tools/check-public-api.php --sync",
+    "public-api:check": "php tools/check-public-api.php",
+    "coverage:check": "php tools/check-coverage.php build/coverage.xml --statements=80 --methods=70 --conditionals=50",
     "api:check": "php tools/check-api-docs.php",
     "docs:php:check": "php tools/check-doc-php.php",
     "analyse": "phpstan analyse --no-progress --memory-limit=512M",

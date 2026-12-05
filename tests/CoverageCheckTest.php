@@ -32,12 +32,57 @@ final class CoverageCheckTest extends TestCase
         \coverageCheckXml(self::xml(100, 82), 90.0);
     }
 
-    private static function xml(int $total, int $covered): string
+    public function testItChecksAllMetrics(): void
     {
+        $summary = \coverageCheckXml(self::xml(100, 82, 50, 43, 200, 130), [
+            'statements' => 80.0,
+            'methods' => 80.0,
+            'conditionals' => 60.0,
+        ]);
+
+        self::assertStringContainsString('语句 82.00%', $summary);
+        self::assertStringContainsString('方法 86.00%', $summary);
+        self::assertStringContainsString('条件 65.00%', $summary);
+    }
+
+    public function testItRejectsLowMethodCoverage(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('方法覆盖率 60.00% 低于阈值 80.00%');
+        \coverageCheckXml(self::xml(100, 82, 50, 30), ['statements' => 80.0, 'methods' => 80.0]);
+    }
+
+    public function testItRejectsLowConditionalCoverage(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('条件覆盖率 45.00% 低于阈值 60.00%');
+        \coverageCheckXml(self::xml(100, 82, 50, 43, 200, 90), ['conditionals' => 60.0]);
+    }
+
+    public function testItParsesThresholdArguments(): void
+    {
+        self::assertSame(
+            ['statements' => 85.0, 'methods' => 75.0, 'conditionals' => 55.0],
+            \coverageParseThresholdArguments(['--statements=85', '--methods=75', '--conditionals=55'])
+        );
+    }
+
+    private static function xml(
+        int $statements,
+        int $coveredStatements,
+        int $methods = 10,
+        int $coveredMethods = 10,
+        int $conditionals = 20,
+        int $coveredConditionals = 20
+    ): string {
         return sprintf(
-            '<?xml version="1.0"?><coverage><project><metrics statements="%d" coveredstatements="%d"/></project></coverage>',
-            $total,
-            $covered
+            '<?xml version="1.0"?><coverage><project><metrics statements="%d" coveredstatements="%d" methods="%d" coveredmethods="%d" conditionals="%d" coveredconditionals="%d"/></project></coverage>',
+            $statements,
+            $coveredStatements,
+            $methods,
+            $coveredMethods,
+            $conditionals,
+            $coveredConditionals
         );
     }
 }

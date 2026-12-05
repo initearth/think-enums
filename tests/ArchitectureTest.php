@@ -114,17 +114,17 @@ final class ArchitectureTest extends TestCase
         }
     }
 
-    public function testPublicTypesAreDocumentedAndDriftChecked(): void
+    public function testPublicTypesAreRegisteredInTheManifest(): void
     {
-        $documented = array_keys(\apiDocTargets());
-        sort($documented);
+        $registered = array_column(\publicApiTypes(), 'class');
+        sort($registered);
         $public = self::publicTypes();
         sort($public);
 
-        self::assertSame($public, $documented, 'Public types and apiDocTargets() must stay in sync.');
+        self::assertSame($public, $registered, 'Public types and tools/public-api.php must stay in sync.');
 
-        foreach (\apiDocTargets() as $class => $relativeDoc) {
-            self::assertFileExists(dirname(__DIR__) . '/' . $relativeDoc, $class);
+        foreach (\publicApiTypes() as $type) {
+            self::assertFileExists(dirname(__DIR__) . '/' . $type['doc'], $type['class']);
         }
     }
 

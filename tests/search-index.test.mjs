@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import test from 'node:test'
-import { buildSearchEntries, buildSearchIndex, slugifyHeading } from '../docs/.vitepress/search-index.js'
+import { buildSearchEntries, buildSearchIndex, buildSearchIndexManifest, buildSearchManifest, slugifyHeading } from '../docs/.vitepress/search-index.js'
 
 test('slugifyHeading matches VitePress heading anchors', () => {
   assert.equal(slugifyHeading('1. 定义枚举'), '_1-定义枚举')
@@ -52,4 +52,40 @@ test('buildSearchIndex stays small and contains section anchors', () => {
   assert.ok(entries.some((entry) => entry.link.includes('#')))
   assert.ok(entries.every((entry) => Object.keys(entry).sort().join(',') === 'link,summary,text'))
   assert.ok(JSON.stringify(entries).length < 25 * 1024)
+})
+
+test('buildSearchManifest records skipped pages and sections', () => {
+  const rootDir = path.resolve('docs')
+  const manifest = buildSearchManifest(
+    [
+      {
+        filePath: path.join(rootDir, 'guide', 'demo.md'),
+        raw: [
+          '---',
+          'title: 演示页面',
+          '---',
+          '',
+          '## 空小节',
+          '',
+          '## 有内容',
+          '',
+          '正文。',
+        ].join('\n'),
+      },
+    ],
+    rootDir,
+  )
+
+  assert.deepEqual(
+    manifest.entries.map((entry) => entry.link),
+    ['/guide/demo#有内容']
+  )
+  assert.deepEqual(manifest.skipped, [
+    { link: '/guide/demo', reason: 'empty-page-summary' },
+    { link: '/guide/demo#空小节', reason: 'empty-section-summary' },
+  ])
+  assert.deepEqual(buildSearchIndexManifest(), {
+    entries: buildSearchIndex(),
+    skipped: buildSearchIndexManifest().skipped,
+  })
 })

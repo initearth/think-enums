@@ -103,37 +103,59 @@ function splitSections(raw = '') {
   return { intro: intro.join('\n'), sections }
 }
 
-export function buildSearchEntries(documents = [], rootDir = defaultDocsDir) {
-  return documents
-    .flatMap(({ filePath, raw }) => {
-      if (/README\.md$/i.test(filePath)) return []
+export function buildSearchManifest(documents = [], rootDir = defaultDocsDir) {
+  const entries = []
+  const skipped = []
 
-      const link = markdownPathToLink(filePath, rootDir)
-      const title = extractMarkdownTitle(raw, link)
-      const { intro, sections } = splitSections(raw)
-      const slugger = createSlugger()
-      const entries = []
+  for (const { filePath, raw } of documents) {
+    if (/README\.md$/i.test(filePath)) continue
 
-      const introSummary = normalizeMarkdownText(intro) || extractFrontmatterSummary(raw)
-      if (title && link && introSummary) {
-        entries.push({ text: title, link, summary: introSummary.slice(0, 420) })
+    const link = markdownPathToLink(filePath, rootDir)
+    const title = extractMarkdownTitle(raw, link)
+    const { intro, sections } = splitSections(raw)
+    const slugger = createSlugger()
+
+    const introSummary = normalizeMarkdownText(intro) || extractFrontmatterSummary(raw)
+    if (title && link && introSummary) {
+      entries.push({ text: title, link, summary: introSummary.slice(0, 420) })
+    } else if (link) {
+      skipped.push({ link, reason: 'empty-page-summary' })
+    }
+
+    sections.forEach((section) => {
+      const anchor = slugger(section.title)
+      const sectionLink = `${link}#${anchor}`
+      const summary = normalizeMarkdownText(section.body.join('\n')).slice(0, 360)
+
+      if (!section.title) {
+        skipped.push({ link: sectionLink, reason: 'empty-heading' })
+        return
+      }
+      if (!summary) {
+        skipped.push({ link: sectionLink, reason: 'empty-section-summary' })
+        return
       }
 
-      sections.forEach((section) => {
-        const anchor = slugger(section.title)
-        const summary = normalizeMarkdownText(section.body.join('\n')).slice(0, 360)
-        if (!section.title || !summary) return
-        entries.push({
-          text: `${title} · ${section.title}`,
-          link: `${link}#${anchor}`,
-          summary,
-        })
+      entries.push({
+        text: `${title} · ${section.title}`,
+        link: sectionLink,
+        summary,
       })
-
-      return entries
     })
-    .filter((item) => item.text && item.link && item.summary)
-    .sort((a, b) => a.link.localeCompare(b.link, 'zh-CN'))
+  }
+
+  return {
+    entries: entries
+      .filter((item) => item.text && item.link && item.summary)
+      .sort((a, b) => a.link.localeCompare(b.link, 'zh-CN')),
+    skipped: skipped
+      .filter((item) => item.link)
+      .sort((a, b) => a.link.localeCompare(b.link, 'zh-CN')),
+  }
+}
+
+export function buildSearchEntries(documents = [], rootDir = defaultDocsDir) {
+  return buildSearchManifest(documents, rootDir).entries
 }
 
 function listMarkdownFiles(dir) {
@@ -145,18 +167,36 @@ function listMarkdownFiles(dir) {
   })
 }
 
-export function buildSearchIndex(dir = defaultDocsDir) {
+export function buildSearchIndexManifest(dir = defaultDocsDir) {
   const documents = listMarkdownFiles(dir).map((filePath) => ({
     filePath,
     raw: fs.readFileSync(filePath, 'utf8'),
   }))
-  return buildSearchEntries(documents, dir)
+
+  return buildSearchManifest(documents, dir)
+}
+
+export function buildSearchIndex(dir = defaultDocsDir) {
+  return buildSearchIndexManifest(dir).entries
 }
 
 export function docsSearchIndexPlugin() {
   let payload = ''
+  let manifestPayload = ''
   let isSsrBuild = false
-  const createPayload = () => JSON.stringify(buildSearchIndex())
+  const createPayloads = () => {
+    const manifest = buildSearchIndexManifest()
+
+    return {
+      payload: JSON.stringify(manifest.entries),
+      manifestPayload: JSON.stringify(manifest),
+    }
+  }
+  const currentPayloads = () => (
+    payload === '' || manifestPayload === ''
+      ? createPayloads()
+      : { payload, manifestPayload }
+  )
 
   return {
     name: 'docs-search-index',
@@ -166,19 +206,28 @@ export function docsSearchIndexPlugin() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const requestPath = String(req.url || '').split('?')[0]
-        if (!requestPath.endsWith('/search-index.json')) return next()
+        const isIndex = requestPath.endsWith('/search-index.json')
+        const isManifest = requestPath.endsWith('/search-index-manifest.json')
+        if (!isIndex && !isManifest) return next()
+
+        const payloads = currentPayloads()
         res.statusCode = 200
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.setHeader('Cache-Control', 'no-cache')
-        res.end(createPayload())
+        res.end(isManifest ? payloads.manifestPayload : payloads.payload)
       })
     },
     buildStart() {
-      payload = createPayload()
+      const payloads = createPayloads()
+      payload = payloads.payload
+      manifestPayload = payloads.manifestPayload
     },
     generateBundle() {
       if (isSsrBuild) return
-      this.emitFile({ type: 'asset', fileName: 'search-index.json', source: payload || createPayload() })
+
+      const payloads = currentPayloads()
+      this.emitFile({ type: 'asset', fileName: 'search-index.json', source: payloads.payload })
+      this.emitFile({ type: 'asset', fileName: 'search-index-manifest.json', source: payloads.manifestPayload })
     },
   }
 }
