@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
+use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
+use Initearth\ThinkEnums\exception\MissingLabelException;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
@@ -264,7 +266,7 @@ final class EnumI18nTest extends TestCase
     {
         $i18n = new EnumI18n($this->lang(), __DIR__ . '/lang', missingLabelMode: 'strict');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(MissingLabelException::class);
         $this->expectExceptionMessage('Missing label for');
         $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND);
     }
@@ -289,5 +291,33 @@ final class EnumI18nTest extends TestCase
     public function testFormatsNonAsciiCaseNameWithMultibyteTitleCase(): void
     {
         self::assertSame('Café', $this->i18n()->label(UnicodeNameEnum::CAFÉ));
+    }
+
+    public function testReportsInvalidTranslationEntries(): void
+    {
+        $entries = [];
+        $i18n = $this->i18n();
+        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
+            $entries[] = $entry;
+        });
+
+        self::assertSame('Admin', $i18n->label(TestIntEnum::ADMIN, 'invalid'));
+        self::assertSame([[
+            'langset' => 'zh-cn',
+            'group' => 'invalid',
+            'class' => '',
+            'case' => null,
+            'reason' => '语言文件顶层不是数组',
+        ]], $entries);
+    }
+
+    public function testThrowsOnInvalidTranslationEntryWhenEnabled(): void
+    {
+        $i18n = $this->i18n();
+        $i18n->setInvalidEntryListener(null, true);
+
+        $this->expectException(InvalidTranslationEntryException::class);
+        $this->expectExceptionMessage('语言文件顶层不是数组');
+        $i18n->label(TestIntEnum::ADMIN, 'invalid');
     }
 }

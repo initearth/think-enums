@@ -6,4 +6,4 @@ parameters:
     - tools
   excludePaths:
     - tests/fixtures
-  treatPhpDocTypesAsCertain: false
+  treatPhpDocTypesAsCertain: true

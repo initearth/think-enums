@@ -1,10 +1,9 @@
-let activeLayer = null
+const controllers = new Set()
 
 export function closeActiveLayer() {
-  if (!activeLayer) return
-  const current = activeLayer
-  activeLayer = null
-  current.close?.()
+  for (const controller of [...controllers]) {
+    controller.close()
+  }
 }
 
 const FOCUSABLE_SELECTOR = [
@@ -17,6 +16,8 @@ const FOCUSABLE_SELECTOR = [
 ].join(',')
 
 export function useOverlayLayer({ signal, scheduleFrame }) {
+  let activeLayer = null
+
   function hasActiveLayer() {
     return Boolean(activeLayer)
   }
@@ -36,11 +37,13 @@ export function useOverlayLayer({ signal, scheduleFrame }) {
     const previousFocus = document.activeElement
     const dialogRoot = root?.querySelector ? root : root?.[0] ?? null
     let closed = false
+    const controller = {}
 
     const finish = (shouldClose) => {
       if (closed) return
       closed = true
-      if (activeLayer?.close === close) activeLayer = null
+      controllers.delete(controller)
+      if (activeLayer?.controller === controller) activeLayer = null
       if (shouldClose) rawClose?.()
       if (previousFocus && typeof previousFocus.focus === 'function' && document.contains(previousFocus)) {
         previousFocus.focus()
@@ -49,7 +52,12 @@ export function useOverlayLayer({ signal, scheduleFrame }) {
 
     const close = () => finish(true)
     const end = () => finish(false)
-    activeLayer = { type, close, end }
+    controller.type = type
+    controller.close = close
+    controller.end = end
+
+    activeLayer = { type, close, end, controller }
+    controllers.add(controller)
 
     if (dialogRoot) {
       document.addEventListener('keydown', (event) => {
@@ -108,6 +116,6 @@ export function useOverlayLayer({ signal, scheduleFrame }) {
     createLayerController,
     bindLayerContent,
     openFallbackModal,
-    closeActiveLayer,
+    closeActiveLayer: () => activeLayer?.close(),
   }
 }

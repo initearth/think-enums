@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\i18n\EnumI18n;
@@ -68,6 +69,70 @@ final class EnumEnhanceTest extends TestCase
     public function testGuessPrefersName(): void
     {
         self::assertSame(AmbiguousNameCollisionEnum::dup, AmbiguousNameCollisionEnum::guess('dup'));
+    }
+
+    public function testResolveMatrixKeepsGuessAndResolveEquivalent(): void
+    {
+        /** @var array<string, array{key: int|string, case: ?TestIntEnum}> $scenarios */
+        $scenarios = [
+            'name' => ['key' => 'ADMIN', 'case' => TestIntEnum::ADMIN],
+            'value' => ['key' => 0, 'case' => TestIntEnum::ADMIN],
+            'unknown-string' => ['key' => 'missing', 'case' => null],
+            'unknown-value' => ['key' => 99, 'case' => null],
+            'numeric-string' => ['key' => '0', 'case' => null],
+        ];
+
+        foreach ($scenarios as $name => $scenario) {
+            $key = $scenario['key'];
+            $expected = $scenario['case'];
+
+            self::assertSame($expected, TestIntEnum::tryGuess($key), $name);
+            self::assertSame($expected, TestIntEnum::tryResolve($key, ResolveMode::AUTO), $name);
+
+            foreach ([ResolveMode::AUTO, ResolveMode::NAME, ResolveMode::VALUE] as $mode) {
+                $modeExpected = match ($mode) {
+                    ResolveMode::AUTO  => $expected,
+                    ResolveMode::NAME  => is_string($key) && $key === 'ADMIN' ? TestIntEnum::ADMIN : null,
+                    ResolveMode::VALUE => $key === 0 ? TestIntEnum::ADMIN : null,
+                };
+                $message = "$name/{$mode->value}";
+
+                self::assertSame($modeExpected, TestIntEnum::tryResolve($key, $mode), $message);
+
+                /** @var list<\Closure(): TestIntEnum> $calls */
+                $calls = $mode === ResolveMode::AUTO
+                    ? [
+                        static fn () => TestIntEnum::guess($key),
+                        static fn () => TestIntEnum::resolve($key, $mode),
+                    ]
+                    : [static fn () => TestIntEnum::resolve($key, $mode)];
+
+                $this->assertResolveOutcome($calls, $modeExpected, $message);
+            }
+        }
+    }
+
+    /**
+     * @param list<\Closure(): TestIntEnum> $calls
+     */
+    private function assertResolveOutcome(array $calls, ?TestIntEnum $expected, string $message): void
+    {
+        if ($expected !== null) {
+            foreach ($calls as $call) {
+                self::assertSame($expected, $call(), $message);
+            }
+
+            return;
+        }
+
+        foreach ($calls as $call) {
+            try {
+                $call();
+                self::fail("Expected ValueError for $message");
+            } catch (\ValueError $error) {
+                self::assertStringContainsString('enum', $error->getMessage(), $message);
+            }
+        }
     }
 
     public function testResolveModes(): void
@@ -146,6 +211,101 @@ final class EnumEnhanceTest extends TestCase
                 self::fail('Expected DuplicateValueException');
             } catch (DuplicateValueException $e) {
                 self::assertStringContainsString('duplicate backing value 1', $e->getMessage());
+            }
+        }
+    }
+
+    public function testGuessAndResolveAutoShareFailureMessage(): void
+    {
+        $messages = [];
+        foreach ([
+            static fn () => DuplicateValueEnum::guess(2),
+            static fn () => DuplicateValueEnum::resolve(2),
+        ] as $call) {
+            try {
+                $call();
+                self::fail('Expected ValueError');
+            } catch (\ValueError $e) {
+                $messages[] = $e->getMessage();
+            }
+        }
+
+        self::assertCount(2, $messages);
+        self::assertSame($messages[0], $messages[1]);
+        self::assertStringContainsString('is illegal for enum', $messages[0]);
+    }
+
+    public function testDuplicateValueExceptionForValueCanIncludeDetails(): void
+    {
+        $exception = DuplicateValueException::forValue(TestIntEnum::class, 1, 'Other invalid values: int 99');
+
+        self::assertStringContainsString(
+            'use a case name instead; Other invalid values: int 99',
+            $exception->getMessage()
+        );
+    }
+
+    public function testFromValuesPreservesAggregatedErrorsBeforeAmbiguousValue(): void
+    {
+        try {
+            DuplicateValueEnum::fromValues([99, 1]);
+            self::fail('Expected DuplicateValueException');
+        } catch (DuplicateValueException $e) {
+            self::assertStringContainsString('duplicate backing value 1', $e->getMessage());
+            self::assertStringContainsString('int 99 is not a valid backing value', $e->getMessage());
+        }
+    }
+
+    public function testExportPoliciesHonorSkipKeepAndThrow(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame([], DuplicateValueEnum::map());
+        self::assertSame([1 => DuplicateValueEnum::fromName('SECOND')], DuplicateValueEnum::map(DuplicatePolicy::KEEP));
+        self::assertSame([], DuplicateValueEnum::mapByValueKey());
+        self::assertSame(
+            ['i:1' => DuplicateValueEnum::fromName('SECOND')],
+            DuplicateValueEnum::mapByValueKey(DuplicatePolicy::KEEP)
+        );
+
+        self::assertSame([], DuplicateValueEnum::labels($i18n, 'enums', DuplicatePolicy::SKIP));
+        self::assertSame([
+            'FIRST' => '语言包第一',
+            'SECOND' => '语言包第二',
+        ], DuplicateValueEnum::labels($i18n));
+        self::assertSame([], DuplicateValueEnum::toArray($i18n, 'enums', DuplicatePolicy::SKIP));
+        self::assertCount(2, DuplicateValueEnum::toArray($i18n));
+
+        self::assertSame([], DuplicateValueEnum::options($i18n));
+        self::assertSame([
+            ['label' => '语言包第一', 'value' => 1],
+            ['label' => '语言包第二', 'value' => 1],
+        ], DuplicateValueEnum::options($i18n, 'enums', DuplicatePolicy::KEEP));
+
+        self::assertSame([], DuplicateValueEnum::toSelectArray($i18n, 'enums', DuplicatePolicy::SKIP));
+        self::assertSame(
+            [1 => '语言包第二'],
+            DuplicateValueEnum::toSelectArray($i18n, 'enums', DuplicatePolicy::KEEP)
+        );
+        self::assertSame([], DuplicateValueEnum::toSelectArrayByValueKey($i18n, 'enums', DuplicatePolicy::SKIP));
+        self::assertSame(
+            ['i:1' => '语言包第二'],
+            DuplicateValueEnum::toSelectArrayByValueKey($i18n, 'enums', DuplicatePolicy::KEEP)
+        );
+
+        foreach ([
+            static fn () => DuplicateValueEnum::map(DuplicatePolicy::THROW),
+            static fn () => DuplicateValueEnum::mapByValueKey(DuplicatePolicy::THROW),
+            static fn () => DuplicateValueEnum::labels($i18n, 'enums', DuplicatePolicy::THROW),
+            static fn () => DuplicateValueEnum::toArray($i18n, 'enums', DuplicatePolicy::THROW),
+            static fn () => DuplicateValueEnum::options($i18n, 'enums', DuplicatePolicy::THROW),
+            static fn () => DuplicateValueEnum::toSelectArray($i18n, 'enums'),
+            static fn () => DuplicateValueEnum::toSelectArrayByValueKey($i18n, 'enums'),
+        ] as $call) {
+            try {
+                $call();
+                self::fail('Expected DuplicateValueException');
+            } catch (DuplicateValueException) {
             }
         }
     }

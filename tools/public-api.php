@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
+use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
+use Initearth\ThinkEnums\exception\MissingLabelException;
+use Initearth\ThinkEnums\exception\ThinkEnumsException;
 use Initearth\ThinkEnums\facade\EnumLabel;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\service\EnumService;
@@ -62,9 +66,33 @@ function publicApiTypes(): array
             'link' => './types.md',
         ],
         [
+            'class' => DuplicatePolicy::class,
+            'doc' => 'docs/api/types.md',
+            'summary' => '重复值策略枚举',
+            'link' => './types.md',
+        ],
+        [
             'class' => DuplicateValueException::class,
             'doc' => 'docs/api/types.md',
             'summary' => '重复值异常',
+            'link' => './types.md',
+        ],
+        [
+            'class' => ThinkEnumsException::class,
+            'doc' => 'docs/api/types.md',
+            'summary' => '包异常标记接口',
+            'link' => './types.md',
+        ],
+        [
+            'class' => MissingLabelException::class,
+            'doc' => 'docs/api/types.md',
+            'summary' => '严格模式缺文案异常',
+            'link' => './types.md',
+        ],
+        [
+            'class' => InvalidTranslationEntryException::class,
+            'doc' => 'docs/api/types.md',
+            'summary' => '非法翻译条目异常',
             'link' => './types.md',
         ],
     ];

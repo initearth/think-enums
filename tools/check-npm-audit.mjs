@@ -81,7 +81,7 @@ function describeAdvisory(advisory) {
   return `${advisory.id} (${advisory.package}, ${advisory.severity}, via ${locations})`
 }
 
-export function evaluateAudit(report, allowlist, now = new Date()) {
+export function evaluateAudit(report, allowlist, now = new Date(), { strictWarnings = false } = {}) {
   if (!report || typeof report !== 'object') {
     throw new Error('npm audit 报告格式无效')
   }
@@ -152,8 +152,10 @@ export function evaluateAudit(report, allowlist, now = new Date()) {
   for (const advisory of advisories.values()) {
     if (entryById.has(advisory.id)) continue
     const message = describeAdvisory(advisory)
-    if ((severityOrder[advisory.severity] ?? 0) >= severityOrder.high) {
-      errors.push(`发现未登记的高危公告：${message}`)
+    const severity = severityOrder[advisory.severity] ?? 0
+    if (severity >= severityOrder.high || (strictWarnings && severity >= severityOrder.moderate)) {
+      const label = severity >= severityOrder.high ? '高危公告' : '中危公告（strict-warnings）'
+      errors.push(`发现未登记的${label}：${message}`)
     } else {
       warnings.push(`发现未登记的低危公告：${message}`)
     }
@@ -163,6 +165,7 @@ export function evaluateAudit(report, allowlist, now = new Date()) {
     allowed,
     warnings,
     errors,
+    status: errors.length > 0 ? 'FAILED' : warnings.length > 0 ? 'OK-with-warnings' : 'OK',
     summary: report.metadata?.vulnerabilities ?? {},
   }
 }
@@ -193,7 +196,8 @@ function runNpmAudit() {
 function main() {
   const report = runNpmAudit()
   const allowlist = JSON.parse(readFileSync(allowlistUrl, 'utf8'))
-  const result = evaluateAudit(report, allowlist)
+  const strictWarnings = process.argv.includes('--strict-warnings')
+  const result = evaluateAudit(report, allowlist, new Date(), { strictWarnings })
   const summary = result.summary
   const total = summary.total ?? 0
 
@@ -208,7 +212,7 @@ function main() {
     return
   }
 
-  console.log(`npm audit policy: OK（${result.allowed.length} allowed，${result.warnings.length} warnings）`)
+  console.log(`npm audit policy: ${result.status}（${result.allowed.length} allowed，${result.warnings.length} warnings）`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

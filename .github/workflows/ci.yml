@@ -192,7 +192,7 @@ jobs:
         run: composer audit --locked --format=plain
 
       - name: Audit development npm dependencies
-        run: npm run audit:dev
+        run: npm run audit:dev:strict
 
   docs:
     name: Docs / Lint & Build (${{ matrix.node-version }})

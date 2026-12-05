@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\support;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\i18n\EnumI18n;
@@ -179,12 +180,14 @@ trait EnumEnhance
     /**
      * 先按 name、再按 value 实例化 case，name 优先。
      *
+     * 与 resolve(AUTO) 共用失败路径和异常文案。
+     *
      * @throws \ValueError             未匹配时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
     public static function guess(int|string $key): static
     {
-        return self::tryGuess($key) ?? self::fromValue($key);
+        return self::resolve($key, ResolveMode::AUTO);
     }
 
     public static function tryResolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): ?static
@@ -221,6 +224,8 @@ trait EnumEnhance
     /**
      * 批量按 backing value 实例化；普通非法值聚合报告，歧义值立即中断。
      *
+     * 遇到歧义值时会保留此前已聚合的非法值信息。
+     *
      * @param list<mixed> $values 只接受 int|string，其它类型会聚合为错误
      *
      * @return list<static>
@@ -240,7 +245,11 @@ trait EnumEnhance
             }
 
             if (self::hasAmbiguousValue($value)) {
-                throw DuplicateValueException::forValue(static::class, $value);
+                throw DuplicateValueException::forValue(
+                    static::class,
+                    $value,
+                    $errors === [] ? '' : 'Other invalid values: ' . implode('; ', $errors)
+                );
             }
 
             $case = self::tryFromValue($value);
@@ -272,25 +281,27 @@ trait EnumEnhance
     }
 
     /**
-     * 按值建立 case 映射。歧义值会被跳过；纯数字字符串键会被 PHP 转为整数。
+     * 按值建立 case 映射；纯数字字符串键会被 PHP 转为整数。
      *
      * 需要保留值类型时改用 mapByValueKey()。
      *
      * @return array<int|string, static>
+     *
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function map(): array
+    public static function map(DuplicatePolicy $policy = DuplicatePolicy::SKIP): array
     {
         /** @var array<int|string, static> $mapped */
         $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->value, $case],
-            self::uniqueCases(),
+            self::casesForPolicy($policy),
         );
 
         return $mapped;
     }
 
     /**
-     * map() 的严格版本：存在重复 backing value 时抛异常，而不是静默跳过。
+     * map() 的严格版本：等价于 map(DuplicatePolicy::THROW)。
      *
      * @return array<int|string, static>
      *
@@ -298,24 +309,24 @@ trait EnumEnhance
      */
     public static function mapStrict(): array
     {
-        self::assertUniqueValues();
-
-        return self::map();
+        return self::map(DuplicatePolicy::THROW);
     }
 
     /**
      * 按带类型的值键建立 case 映射，数字字符串不会被转为整数键。
      *
-     * 键格式与 valueKey() 一致（'i:1' 或 's:1'）；歧义值会被跳过。
+     * 键格式与 valueKey() 一致（'i:1' 或 's:1'）。
      *
      * @return array<string, static>
+     *
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function mapByValueKey(): array
+    public static function mapByValueKey(DuplicatePolicy $policy = DuplicatePolicy::SKIP): array
     {
         /** @var array<string, static> $mapped */
         $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $case],
-            self::uniqueCases(),
+            self::casesForPolicy($policy),
         );
 
         return $mapped;
@@ -325,14 +336,20 @@ trait EnumEnhance
      * 返回 case 名称到描述的映射。
      *
      * @return array<string, string>
+     *
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function labels(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
+    public static function labels(
+        EnumI18n $i18n,
+        string $group = EnhancedEnum::DEFAULT_GROUP,
+        DuplicatePolicy $policy = DuplicatePolicy::KEEP
+    ): array {
         $group = self::normalizeGroup($group);
 
         /** @var array<string, string> $labels */
         $labels = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->name, $i18n->label($case, $group)],
+            self::casesForPolicy($policy),
         );
 
         return $labels;
@@ -342,9 +359,14 @@ trait EnumEnhance
      * 返回适合文档展示的 case 明细列表。
      *
      * @return list<array{name: string, value: int|string, description: string}>
+     *
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function toArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
+    public static function toArray(
+        EnumI18n $i18n,
+        string $group = EnhancedEnum::DEFAULT_GROUP,
+        DuplicatePolicy $policy = DuplicatePolicy::KEEP
+    ): array {
         $group = self::normalizeGroup($group);
 
         /** @var list<array{name: string, value: int|string, description: string}> $rows */
@@ -354,18 +376,24 @@ trait EnumEnhance
                 'value'       => $case->value,
                 'description' => $i18n->label($case, $group),
             ]],
+            self::casesForPolicy($policy),
         );
 
         return $rows;
     }
 
     /**
-     * 面向前端组件的 label/value 列表，保留原始 value 类型；歧义值会被跳过。
+     * 面向前端组件的 label/value 列表，保留原始 value 类型。
      *
      * @return list<array{label: string, value: int|string}>
+     *
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function options(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
+    public static function options(
+        EnumI18n $i18n,
+        string $group = EnhancedEnum::DEFAULT_GROUP,
+        DuplicatePolicy $policy = DuplicatePolicy::SKIP
+    ): array {
         $group = self::normalizeGroup($group);
 
         /** @var list<array{label: string, value: int|string}> $options */
@@ -374,14 +402,14 @@ trait EnumEnhance
                 'label' => $i18n->label($case, $group),
                 'value' => $case->value,
             ]],
-            self::uniqueCases(),
+            self::casesForPolicy($policy),
         );
 
         return $options;
     }
 
     /**
-     * options() 的严格版本：存在重复 backing value 时抛异常，而不是静默跳过。
+     * options() 的严格版本：等价于 options(..., DuplicatePolicy::THROW)。
      *
      * @return list<array{label: string, value: int|string}>
      *
@@ -389,9 +417,7 @@ trait EnumEnhance
      */
     public static function optionsStrict(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
-        self::assertUniqueValues();
-
-        return self::options($i18n, $group);
+        return self::options($i18n, $group, DuplicatePolicy::THROW);
     }
 
     /**
@@ -401,16 +427,22 @@ trait EnumEnhance
      *
      * @return array<int|string, string>
      *
-     * @throws DuplicateValueException 存在重复值时抛出
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function toSelectArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
-        self::assertUniqueValues();
+    public static function toSelectArray(
+        EnumI18n $i18n,
+        string $group = EnhancedEnum::DEFAULT_GROUP,
+        DuplicatePolicy $policy = DuplicatePolicy::THROW
+    ): array {
         $group = self::normalizeGroup($group);
 
-        return self::mapCases(
+        /** @var array<int|string, string> $mapped */
+        $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->value, $i18n->label($case, $group)],
+            self::casesForPolicy($policy),
         );
+
+        return $mapped;
     }
 
     /**
@@ -418,16 +450,19 @@ trait EnumEnhance
      *
      * @return array<string, string>
      *
-     * @throws DuplicateValueException 存在重复值时抛出
+     * @throws DuplicateValueException 策略为 THROW 且存在重复值时抛出
      */
-    public static function toSelectArrayByValueKey(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
-        self::assertUniqueValues();
+    public static function toSelectArrayByValueKey(
+        EnumI18n $i18n,
+        string $group = EnhancedEnum::DEFAULT_GROUP,
+        DuplicatePolicy $policy = DuplicatePolicy::THROW
+    ): array {
         $group = self::normalizeGroup($group);
 
         /** @var array<string, string> $mapped */
         $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $i18n->label($case, $group)],
+            self::casesForPolicy($policy),
         );
 
         return $mapped;
@@ -445,8 +480,10 @@ trait EnumEnhance
      */
     private static function mapCases(callable $callback, ?array $cases = null): array
     {
-        /** @var list<\BackedEnum> $cases */
-        $cases ??= EnumIndex::forClass(static::class)->cases;
+        if ($cases === null) {
+            $cases = EnumIndex::forClass(static::class)->cases;
+        }
+
         $result = [];
 
         foreach ($cases as $case) {
@@ -465,6 +502,20 @@ trait EnumEnhance
     private static function normalizeGroup(string $group): string
     {
         return strcasecmp($group, EnhancedEnum::DEFAULT_GROUP) === 0 ? static::defaultGroup() : $group;
+    }
+
+    /**
+     * @return list<\BackedEnum>
+     */
+    private static function casesForPolicy(DuplicatePolicy $policy): array
+    {
+        if ($policy === DuplicatePolicy::THROW) {
+            self::assertUniqueValues();
+        }
+
+        return $policy === DuplicatePolicy::SKIP
+            ? self::uniqueCases()
+            : EnumIndex::forClass(static::class)->cases;
     }
 
     /**

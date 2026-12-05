@@ -38,6 +38,13 @@ description: think-enums 各版本的变更记录与升级提示。
 - npm 统一 `test` 入口、文档页面 description 元数据守卫与 SFC props 契约测试。
 - `tools/validate-version.php`：发布流程与 changelog 工具共用的版本号校验入口。
 - `theme/utils/sidebar.js`：侧栏图标、展开与高亮判断的共享纯函数。
+- `ThinkEnumsException` 标记接口、`MissingLabelException` 与 `InvalidTranslationEntryException`。
+- `EnumI18n::setInvalidEntryListener()`：可选上报非法翻译条目并按需抛异常。
+- `DuplicatePolicy` 枚举（`SKIP` / `KEEP` / `THROW`），统一导出方法的重复值处理。
+- 文档站公开图片与内联主题脚本的体积预算，以及 OG 图片尺寸元数据。
+- `guess` / `tryGuess` / `resolve` / `tryResolve` 的解析等价性矩阵测试。
+- `EnumService::setDebugListener()`：可选观察 langPath 解析与缓存清理次数。
+- Issue 与 PR 模板，补充贡献检查清单及发布标签说明。
 
 ### Changed
 
@@ -60,6 +67,13 @@ description: think-enums 各版本的变更记录与升级提示。
 - 文档站 Node 要求提升到 `^20.19.0 || ^22.13.0 || >=24`，与 ESLint 10 / happy-dom 21 一致。
 - npm audit 白名单增加 `reviewedAt` 的时间合理性校验；首页链接改用共享 `useDocsLinks()`。
 - 文档 CI 覆盖 Node 20.19 / 22.13 / 24；发布流程在打 tag 前增加 `npm run check`。
+- `EnumI18n` 严格缺文案模式改为抛 `MissingLabelException`。
+- `guess()` 与 `resolve(AUTO)` 共用失败路径与异常文案。
+- 导出方法新增带兼容默认值的 `$policy` 参数；`mapStrict()` / `optionsStrict()` 等价于 `THROW` 策略。
+- `fromValues()` 遇到歧义值时保留此前已聚合的非法值信息。
+- PHPStan 开启 PHPDoc 类型严格校验；level 9 评估后仍保持 level 8。
+- npm audit CI 启用 `--strict-warnings`，汇总状态区分 `OK` 与 `OK-with-warnings`。
+- `useOverlayLayer` 改为实例级活动层状态，全局关闭会清理所有实例；同名弹层不再跨实例串扰。
 
 ### Fixed
 

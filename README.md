@@ -115,7 +115,11 @@ int(1)
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` |
 | `HttpStatusCode` | `Initearth\ThinkEnums\enums\HttpStatusCode` |
 | `ResolveMode` | `Initearth\ThinkEnums\enums\ResolveMode` |
+| `DuplicatePolicy` | `Initearth\ThinkEnums\enums\DuplicatePolicy` |
 | `DuplicateValueException` | `Initearth\ThinkEnums\exception\DuplicateValueException` |
+| `ThinkEnumsException` | `Initearth\ThinkEnums\exception\ThinkEnumsException` |
+| `MissingLabelException` | `Initearth\ThinkEnums\exception\MissingLabelException` |
+| `InvalidTranslationEntryException` | `Initearth\ThinkEnums\exception\InvalidTranslationEntryException` |
 
 `internal/` 下的类型属于内部实现，不承诺跨版本兼容。
 
@@ -297,9 +301,16 @@ UserType::MODERATOR->isAny([UserType::ADMINISTRATOR, UserType::MODERATOR]);
 - `fromValue()` / `guess()` / `resolve()` 抛 `DuplicateValueException`
 - `tryFromValue()` / `tryGuess()` / `tryResolve()` 返回 `null`
 - `hasValue()` 返回 `false`，`hasAmbiguousValue()` 返回 `true`
-- `toSelectArray()` / `toSelectArrayByValueKey()` 抛异常
-- `map()` / `mapByValueKey()` / `options()` 静默跳过歧义值；`labels()` / `toArray()` 保留全部 case
-- 需要严格行为时使用 `mapStrict()` / `optionsStrict()`，它们会抛 `DuplicateValueException`
+- `fromValues()` 遇到歧义值时立即中断，并保留此前已聚合的非法值信息
+- `DuplicatePolicy` 统一导出策略，默认值保持既有行为：
+
+| 方法 | 默认策略 | 说明 |
+| --- | --- | --- |
+| `map()` / `mapByValueKey()` / `options()` | `SKIP` | 跳过歧义值 |
+| `labels()` / `toArray()` | `KEEP` | 保留全部 case |
+| `toSelectArray()` / `toSelectArrayByValueKey()` | `THROW` | 抛 `DuplicateValueException` |
+
+- `mapStrict()` / `optionsStrict()` 等价于传入 `THROW`；也可向导出方法显式传策略覆盖默认行为
 
 `DuplicateValueException` 继承自 `\ValueError`，可用 `catch (\ValueError)` 统一捕获。启动时可自检：
 
@@ -371,6 +382,8 @@ composer check
 ```bash
 composer check
 ```
+
+文档或前端改动还需运行 `npm run check`。PR 标题建议使用 Conventional Commits 前缀，并按变更类型添加 `feat`、`fix`、`docs`、`chore`、`ci`、`deps`、`perf` 或 `refactor` 标签；无需进入发布说明时添加 `skip-changelog`，显式提升版本时使用 `minor` 或 `major`。
 
 ## 变更日志
 

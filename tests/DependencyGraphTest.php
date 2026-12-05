@@ -16,7 +16,7 @@ final class DependencyGraphTest extends TestCase
         'enums' => ['contract', 'support'],
         'exception' => [],
         'facade' => ['i18n'],
-        'i18n' => ['contract'],
+        'i18n' => ['contract', 'exception'],
         'internal' => ['contract'],
         'service' => ['i18n'],
         'support' => ['contract', 'enums', 'exception', 'i18n', 'internal'],

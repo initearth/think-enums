@@ -43,6 +43,8 @@ export default {
     ['meta', { name: 'theme-color', content: '#ffffff' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:image', content: `${siteUrl}logo.png` }],
+    ['meta', { property: 'og:image:width', content: '663' }],
+    ['meta', { property: 'og:image:height', content: '663' }],
     ['meta', { name: 'twitter:card', content: 'summary' }],
     ['script', {}, themeInitScript()],
   ],

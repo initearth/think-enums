@@ -16,7 +16,7 @@ backing value 严格区分类型。整数枚举 `UserType: int` 的 `1` 与字�
 
 **Q：两个 case 使用同一个 value 会怎样？**
 
-按值解析会抛 `DuplicateValueException`，`try*` 系列返回 `null`，`toSelectArray()` 抛异常，`map()` 跳过歧义值。启动时建议调用 `assertUniqueValues()` 自检。
+按值解析会抛 `DuplicateValueException`，`try*` 系列返回 `null`。导出方法可用 `DuplicatePolicy` 显式选择策略：默认 `map()` / `options()` 为 `SKIP`，`labels()` / `toArray()` 为 `KEEP`，`toSelectArray()` 系列为 `THROW`。`fromValues()` 遇到歧义值时会保留此前已聚合的非法值信息。启动时建议调用 `assertUniqueValues()` 自检。
 
 ## 多语言相关
 

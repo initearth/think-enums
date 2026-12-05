@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\i18n;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
+use Initearth\ThinkEnums\exception\MissingLabelException;
 use think\Lang;
 
 /**
@@ -36,6 +38,11 @@ class EnumI18n
     /** @var array<string, string> 指纹 => 文案，按访问顺序实现 LRU 淘汰 */
     private array $cache = [];
 
+    /** @var null|\Closure(array{langset: string, group: string, class: string, case: string|null, reason: string}): void */
+    private ?\Closure $invalidEntryListener = null;
+
+    private bool $throwOnInvalidEntry = false;
+
     public function __construct(
         private readonly Lang $lang,
         private readonly string $langPath,
@@ -49,6 +56,15 @@ class EnumI18n
         if (!in_array($missingLabelMode, [self::MODE_FALLBACK, self::MODE_STRICT], true)) {
             throw new \InvalidArgumentException(sprintf('Invalid missing label mode "%s"', $missingLabelMode));
         }
+    }
+
+    /**
+     * 注册非法翻译条目诊断；$throwOnInvalid 为 true 时同时抛出 InvalidTranslationEntryException。
+     */
+    public function setInvalidEntryListener(?\Closure $listener, bool $throwOnInvalid = false): void
+    {
+        $this->invalidEntryListener = $listener;
+        $this->throwOnInvalidEntry = $throwOnInvalid;
     }
 
     public function label(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string
@@ -68,11 +84,11 @@ class EnumI18n
         }
 
         $label = $this->translate($langset, $groupKey, $case)
-            ?? $this->fallback($case, $groupKey);
+            ?? $this->fallback($case, $groupKey, $langset);
 
         if ($label === null) {
             if ($this->missingLabelMode === self::MODE_STRICT) {
-                throw new \RuntimeException(sprintf(
+                throw new MissingLabelException(sprintf(
                     'Missing label for %s::%s in group "%s"',
                     $case::class,
                     $case->name,
@@ -146,7 +162,7 @@ class EnumI18n
             return $this->messages[$key] = $messages;
         }
 
-        $messages = self::normalizeMessages($this->load($langset, $group));
+        $messages = $this->normalizeMessages($this->load($langset, $group), $langset, $group);
 
         if (count($this->messages) >= $this->maxSnapshots) {
             unset($this->messages[array_key_first($this->messages)]);
@@ -165,31 +181,70 @@ class EnumI18n
 
         $file = $this->langPath . DIRECTORY_SEPARATOR . $langset . DIRECTORY_SEPARATOR . $group . '.php';
         $data = is_file($file) ? require $file : [];
+        if (!is_array($data)) {
+            $this->reportInvalidEntry($langset, $group, '', null, '语言文件顶层不是数组');
 
-        return is_array($data) ? $data : [];
+            return [];
+        }
+
+        return $data;
     }
 
     /**
      * @param array<array-key, mixed> $messages
      * @return array<string, array<string, string>> 小写完整类名或短类名 => 小写 case 名 => 文案
      */
-    private static function normalizeMessages(array $messages): array
+    private function normalizeMessages(array $messages, string $langset, string $group): array
     {
         $table = [];
         foreach ($messages as $class => $cases) {
             if (!is_array($cases)) {
+                $this->reportInvalidEntry($langset, $group, (string) $class, null, '类条目不是数组');
+
                 continue;
             }
 
             $classKey = strtolower(ltrim((string) $class, '\\'));
             foreach ($cases as $name => $text) {
-                if (is_string($text) && $text !== '') {
-                    $table[$classKey][strtolower((string) $name)] = $text;
+                if (!is_string($text) || $text === '') {
+                    $this->reportInvalidEntry($langset, $group, (string) $class, (string) $name, '文案不是非空字符串');
+
+                    continue;
                 }
+
+                $table[$classKey][strtolower((string) $name)] = $text;
             }
         }
 
         return $table;
+    }
+
+    private function reportInvalidEntry(
+        string $langset,
+        string $group,
+        string $class,
+        ?string $case,
+        string $reason,
+    ): void {
+        $entry = [
+            'langset' => $langset,
+            'group' => $group,
+            'class' => $class,
+            'case' => $case,
+            'reason' => $reason,
+        ];
+        $this->invalidEntryListener?->__invoke($entry);
+
+        if ($this->throwOnInvalidEntry) {
+            $target = $class === '' ? '(root)' : $class . ($case === null ? '' : '::' . $case);
+            throw new InvalidTranslationEntryException(sprintf(
+                'Invalid translation entry for %s|%s %s: %s',
+                $langset,
+                $group,
+                $target,
+                $reason,
+            ));
+        }
     }
 
     private static function assertPathSegment(string $value, string $kind): void
@@ -199,15 +254,26 @@ class EnumI18n
         }
     }
 
-    private function fallback(\BackedEnum $case, string $group): ?string
+    private function fallback(\BackedEnum $case, string $group, string $langset): ?string
     {
         if (!method_exists($case, 'defaultMessages')) {
             return null;
         }
 
         $messages = call_user_func([$case, 'defaultMessages'], $group);
-        $value = is_array($messages) ? ($messages[$case->name] ?? null) : null;
+        if (!is_array($messages)) {
+            $this->reportInvalidEntry($langset, $group, $case::class, $case->name, 'defaultMessages() 返回值不是数组');
 
-        return is_string($value) && $value !== '' ? $value : null;
+            return null;
+        }
+
+        $value = $messages[$case->name] ?? null;
+        if ($value !== null && (!is_string($value) || $value === '')) {
+            $this->reportInvalidEntry($langset, $group, $case::class, $case->name, '内置文案不是非空字符串');
+
+            return null;
+        }
+
+        return is_string($value) ? $value : null;
     }
 }

@@ -17,7 +17,11 @@ description: think-enums 公开类型与 API 文档导航。
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` | ThinkPHP 服务 |
 | [HttpStatusCode](./types.md) | `Initearth\ThinkEnums\enums\HttpStatusCode` | HTTP 状态码枚举 |
 | [ResolveMode](./types.md) | `Initearth\ThinkEnums\enums\ResolveMode` | 解析模式枚举 |
+| [DuplicatePolicy](./types.md) | `Initearth\ThinkEnums\enums\DuplicatePolicy` | 重复值策略枚举 |
 | [DuplicateValueException](./types.md) | `Initearth\ThinkEnums\exception\DuplicateValueException` | 重复值异常 |
+| [ThinkEnumsException](./types.md) | `Initearth\ThinkEnums\exception\ThinkEnumsException` | 包异常标记接口 |
+| [MissingLabelException](./types.md) | `Initearth\ThinkEnums\exception\MissingLabelException` | 严格模式缺文案异常 |
+| [InvalidTranslationEntryException](./types.md) | `Initearth\ThinkEnums\exception\InvalidTranslationEntryException` | 非法翻译条目异常 |
 
 ## 静态门面
 
@@ -35,8 +39,9 @@ EnumLabel::label(UserType::ADMINISTRATOR);
 
 - `register(): void`
 - `boot(): void`
+- `setDebugListener(?\Closure $listener): void`
 
-它只绑定 `EnumI18n`，并在 `HttpEnd` 事件时清理实例缓存。
+它只绑定 `EnumI18n`，并在 `HttpEnd` 事件时清理实例缓存。可选的调试回调签名为 `function (string $event, array $context): void`：`resolve` 事件携带解析出的 `langPath`，`clear` 事件携带 `cleared` 与累计 `count`；传入 `null` 可取消监听。
 
 ## 可选：生成 PHPDoc 文档
 

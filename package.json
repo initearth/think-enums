@@ -14,6 +14,7 @@
     "test:assets": "node --test tests/asset-budget.check.mjs",
     "check": "git diff --check && npm run lint && npm test && npm run test:meta && npm run docs:build && npm run test:anchors && npm run test:search-coverage && npm run test:assets",
     "audit:dev": "node tools/check-npm-audit.mjs",
+    "audit:dev:strict": "node tools/check-npm-audit.mjs --strict-warnings",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

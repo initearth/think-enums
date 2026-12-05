@@ -18,7 +18,7 @@ public function __construct(Lang $lang, string $langPath, int $maxEntries = 256,
 - `$langPath`：语言文件根目录，服务默认绑定为 `<应用目录>/lang`（可通过 `lang.lang_path` 或顶层 `lang_path` 配置覆盖）
 - `$maxEntries`：描述缓存上限，默认 `256`
 - `$maxSnapshots`：语言快照上限，默认 `32`
-- `$missingLabelMode`：`fallback`（默认）按 case 名格式化兜底；`strict` 在缺少语言包文案与内置文案时抛 `RuntimeException`
+- `$missingLabelMode`：`fallback`（默认）按 case 名格式化兜底；`strict` 在缺少语言包文案与内置文案时抛 `MissingLabelException`
 
 ## 方法
 
@@ -26,6 +26,7 @@ public function __construct(Lang $lang, string $langPath, int $maxEntries = 256,
 | --- | --- |
 | `label(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string` | 按语言包、内置文案、case 名回退解析描述 |
 | `clear(): void` | 清空描述缓存与语言文件快照 |
+| `setInvalidEntryListener(?\Closure $listener, bool $throwOnInvalid = false): void` | 注册非法翻译条目诊断，可选开启严格抛错 |
 
 ## 描述解析顺序
 
@@ -58,6 +59,16 @@ protected function load(string $langset, string $group): array
 ```
 
 返回值与语言文件保持一致即可；`EnumI18n` 会在 `load()` 之后统一做大小写归一化和合法性过滤，键名无需预先转小写。
+
+## 非法条目诊断
+
+默认会静默忽略非法翻译条目。调用 `setInvalidEntryListener()` 可注册回调，接收 `langset`、`group`、`class`、`case` 与 `reason`；传入 `$throwOnInvalid = true` 时还会抛出 `InvalidTranslationEntryException`。
+
+```php
+$i18n->setInvalidEntryListener(static function (array $entry): void {
+    logger()->warning('Invalid enum translation entry', $entry);
+}, true);
+```
 
 继承类需要绑定到 `EnumI18n::class` 键，才能被 `EnumService` 在 `HttpEnd` 自动清理。
 

@@ -72,6 +72,32 @@ test('warns but passes on an unlisted moderate advisory', () => {
   assert.ok(result.warnings.some((message) => message.includes('GHSA-NEW-MOD-0002')))
 })
 
+test('strict warnings fails on an unlisted moderate advisory', () => {
+  const result = evaluateAudit(makeReport({
+    advisories: [
+      known,
+      { id: 'GHSA-NEW-MOD-0002', package: 'other-tool', severity: 'moderate' },
+    ],
+  }), allowlist, now, { strictWarnings: true })
+
+  assert.ok(result.errors.some((message) => message.includes('GHSA-NEW-MOD-0002') && message.includes('中危公告')))
+  assert.deepEqual(result.warnings, [])
+  assert.equal(result.status, 'FAILED')
+})
+
+test('audit result distinguishes OK from OK-with-warnings', () => {
+  const clean = evaluateAudit(makeReport(), allowlist, now)
+  const warned = evaluateAudit(makeReport({
+    advisories: [
+      known,
+      { id: 'GHSA-NEW-MOD-0002', package: 'other-tool', severity: 'moderate' },
+    ],
+  }), allowlist, now)
+
+  assert.equal(clean.status, 'OK')
+  assert.equal(warned.status, 'OK-with-warnings')
+})
+
 test('fails when an allowed advisory gains a fix', () => {
   const result = evaluateAudit(makeReport({ fixAvailable: true }), allowlist, now)
 

@@ -10,7 +10,7 @@ namespace Initearth\ThinkEnums\exception;
  * 继承 \ValueError，与 resolve()/fromValue() 的其它非法值异常共用同一基类，
  * 调用方可用 catch (\ValueError) 统一捕获。
  */
-final class DuplicateValueException extends \ValueError
+final class DuplicateValueException extends \ValueError implements ThinkEnumsException
 {
     private function __construct(string $message)
     {
@@ -22,14 +22,17 @@ final class DuplicateValueException extends \ValueError
      *
      * @param class-string $enumClass 枚举类名
      * @param int|string   $value     重复的 backing value
+     * @param string       $details   需要附加的诊断信息，为空时不追加
      */
-    public static function forValue(string $enumClass, int|string $value): self
+    public static function forValue(string $enumClass, int|string $value, string $details = ''): self
     {
-        return new self(sprintf(
+        $message = sprintf(
             'Enum "%s" has duplicate backing value %s; use a case name instead',
             $enumClass,
             $value
-        ));
+        );
+
+        return new self($details === '' ? $message : $message . '; ' . $details);
     }
 
     /**

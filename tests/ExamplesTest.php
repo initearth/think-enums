@@ -105,8 +105,7 @@ final class ExamplesTest extends TestCase
         $labelMethod = new \ReflectionMethod($case, 'label');
 
         foreach (self::LANGUAGE_FIXTURES as $relative => $expected) {
-            $langSet = explode('/', $relative)[1] ?? null;
-            self::assertIsString($langSet, $relative . ' 无法识别语言集');
+            $langSet = explode('/', $relative)[1];
 
             $lang->setLangSet($langSet);
             $i18n->clear();

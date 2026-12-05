@@ -1,5 +1,5 @@
 ---
-description: EnhancedEnum、ResolveMode、HttpStatusCode 与 DuplicateValueException 类型参考。
+description: EnhancedEnum、ResolveMode、DuplicatePolicy、HttpStatusCode 与包内异常类型参考。
 ---
 
 # 类型与异常
@@ -41,6 +41,25 @@ use Initearth\ThinkEnums\enums\ResolveMode;
 UserType::resolve(1, ResolveMode::VALUE);
 ```
 
+## DuplicatePolicy
+
+`Initearth\ThinkEnums\enums\DuplicatePolicy` 统一导出方法遇到重复 backing value 时的行为：
+
+| 成员 | 行为 |
+| --- | --- |
+| `SKIP` | 跳过所有歧义值对应的 case |
+| `KEEP` | 保留全部 case，重复键由 PHP 数组规则决定最终结果 |
+| `THROW` | 抛 `DuplicateValueException` |
+
+各导出方法的默认值保持既有行为，可显式传参覆盖：
+
+```php
+use Initearth\ThinkEnums\enums\DuplicatePolicy;
+
+UserType::map(DuplicatePolicy::THROW);
+UserType::toSelectArray($i18n, 'enums', DuplicatePolicy::SKIP);
+```
+
 ## HttpStatusCode
 
 `Initearth\ThinkEnums\enums\HttpStatusCode` 内置常用 HTTP 状态码，case 使用语义化名称：
@@ -73,7 +92,7 @@ HttpStatusCode::fromValue(404);                         // HttpStatusCode::NOT_F
 
 | 方法 | 说明 |
 | --- | --- |
-| `forValue(string $enumClass, int\|string $value): self` | 为按值查找命中歧义创建异常 |
+| `forValue(string $enumClass, int\|string $value, string $details = ''): self` | 为按值查找命中歧义创建异常，可附加诊断信息 |
 | `forEnum(string $enumClass, array $duplicates, array $names = []): self` | 为枚举定义中的重复值创建异常 |
 
 业务代码通常只需捕获，不必手工构造。异常也可通过 `\ValueError` 统一捕获：
@@ -87,3 +106,15 @@ try {
     // 处理重复值定义
 }
 ```
+
+## ThinkEnumsException
+
+`Initearth\ThinkEnums\exception\ThinkEnumsException` 是本包公开异常的标记接口。所有公开异常都实现它，可用 `catch (ThinkEnumsException $e)` 统一捕获。
+
+## MissingLabelException
+
+`Initearth\ThinkEnums\exception\MissingLabelException` 继承 `\RuntimeException`，在 `EnumI18n` 的 `strict` 缺文案模式下抛出。
+
+## InvalidTranslationEntryException
+
+`Initearth\ThinkEnums\exception\InvalidTranslationEntryException` 继承 `\InvalidArgumentException`。默认只通过诊断回调报告非法翻译条目；调用 `EnumI18n::setInvalidEntryListener()` 时传入 `$throwOnInvalid = true` 才会抛出该异常。

@@ -78,6 +78,26 @@ test('useOverlayLayer traps Tab and restores the active layer state', () => {
   assert.equal(overlay.hasActiveLayer(), false)
 })
 
+test('useOverlayLayer instances isolate active layers', () => {
+  const win = setupDom('<div id="first"><button>first</button></div><div id="second"><button>second</button></div>')
+  const first = useOverlayLayer({ signal: new AbortController().signal, scheduleFrame: (callback) => callback() })
+  const second = useOverlayLayer({ signal: new AbortController().signal, scheduleFrame: (callback) => callback() })
+
+  first.createLayerController('search', () => {}, win.document.getElementById('first'))
+  second.createLayerController('settings', () => {}, win.document.getElementById('second'))
+
+  assert.equal(first.hasActiveLayer(), true)
+  assert.equal(second.hasActiveLayer(), true)
+
+  first.closeActiveLayer()
+  assert.equal(first.hasActiveLayer(), false)
+  assert.equal(second.hasActiveLayer(), true)
+
+  closeActiveLayer()
+  assert.equal(first.hasActiveLayer(), false)
+  assert.equal(second.hasActiveLayer(), false)
+})
+
 test('useSearch renders results and wraps keyboard selection', async () => {
   const win = setupDom('<input id="input"><p id="status"></p><div id="list"></div>')
   win.fetch = async () => ({
