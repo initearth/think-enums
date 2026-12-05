@@ -13,8 +13,9 @@
 
 ## 框架兼容
 
-- **ThinkPHP 8.1**：通过服务发现注册 `EnumService`，自动绑定 `EnumI18n`
-- **其它 Composer 项目**：可使用语义解析、比较与导出 API；描述 API 仍依赖 `think\Lang`
+- **仅支持 ThinkPHP 8.1+**：`composer.json` 强制依赖 `topthink/framework ^8.1`
+- 服务发现会自动注册 `EnumService` 并绑定 `EnumI18n`
+- 非 ThinkPHP 项目会被 Composer 拒绝安装；即使只使用语义解析 API 也不例外
 
 ## 检查环境
 

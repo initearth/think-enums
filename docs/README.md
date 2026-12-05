@@ -29,7 +29,7 @@ VITEPRESS_BASE=/ npm run docs:dev
 - 推送 `v*` tag：构建后把产物提交到 `gh-pages` 分支根目录
 - 手动运行：Actions → docs → Run workflow
 
-发布使用 `peaceiris/actions-gh-pages`，配置 `publish_branch: gh-pages`、`publish_dir: docs/.vitepress/dist`、`keep_files: true`。首次运行时会自动创建 `gh-pages` 分支。
+发布使用 `peaceiris/actions-gh-pages`，配置 `publish_branch: gh-pages`、`publish_dir: docs/.vitepress/dist`、`keep_files: false`。首次运行时会自动创建 `gh-pages` 分支。
 
 GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ (root)`。
 

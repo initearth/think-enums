@@ -31,13 +31,21 @@ trait EnumEnhance
     }
 
     /**
+     * 当前枚举使用的默认语言分组，可由枚举覆写。
+     */
+    public static function defaultGroup(): string
+    {
+        return EnumIndex::defaultGroup(static::class);
+    }
+
+    /**
      * 返回当前 case 的描述文案。
      */
     public function label(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): string
     {
         self::assertSupported();
 
-        return $i18n->label($this, $group);
+        return $i18n->label($this, self::normalizeGroup($group));
     }
 
     /**
@@ -300,6 +308,8 @@ trait EnumEnhance
      */
     public static function labels(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
+        $group = self::normalizeGroup($group);
+
         return self::mapCases(
             static fn (\BackedEnum $case): array => [$case->name, $i18n->label($case, $group)],
         );
@@ -312,6 +322,8 @@ trait EnumEnhance
      */
     public static function toArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
+        $group = self::normalizeGroup($group);
+
         return self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
                 'name'        => $case->name,
@@ -322,17 +334,20 @@ trait EnumEnhance
     }
 
     /**
-     * 面向前端组件的 label/value 列表，保留原始 value 类型。
+     * 面向前端组件的 label/value 列表，保留原始 value 类型；歧义值会被跳过。
      *
      * @return list<array{label: string, value: int|string}>
      */
     public static function options(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
+        $group = self::normalizeGroup($group);
+
         return self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
                 'label' => $i18n->label($case, $group),
                 'value' => $case->value,
             ]],
+            self::uniqueCases(),
         );
     }
 
@@ -348,6 +363,7 @@ trait EnumEnhance
     public static function toSelectArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
         self::assertUniqueValues();
+        $group = self::normalizeGroup($group);
 
         return self::mapCases(
             static fn (\BackedEnum $case): array => [$case->value, $i18n->label($case, $group)],
@@ -364,6 +380,7 @@ trait EnumEnhance
     public static function toSelectArrayByValueKey(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
     {
         self::assertUniqueValues();
+        $group = self::normalizeGroup($group);
 
         return self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $i18n->label($case, $group)],
@@ -397,6 +414,11 @@ trait EnumEnhance
         }
 
         return $result;
+    }
+
+    private static function normalizeGroup(string $group): string
+    {
+        return $group === EnhancedEnum::DEFAULT_GROUP ? static::defaultGroup() : $group;
     }
 
     /**

@@ -1,7 +1,7 @@
 {
   "name": "initearth/think-enums",
   "type": "library",
-  "description": "PHP 枚举增强工具，内置 ThinkPHP 8 多语言适配",
+  "description": "ThinkPHP 8 枚举增强包，提供语义解析、比较、导出与多语言描述",
   "keywords": ["php", "enum", "thinkphp", "thinkphp8"],
   "license": "MIT",
   "authors": [

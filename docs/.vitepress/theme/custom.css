@@ -304,36 +304,6 @@ a {
   color: var(--docs-accent-text);
 }
 
-.docs-layout .docs-header .docs-header-links {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 4px;
-}
-
-.docs-layout .docs-header .docs-header-links > a {
-  margin: 14px 0;
-  padding: 0 8px;
-  border-radius: 4px;
-  color: var(--docs-header-text);
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-.docs-layout .docs-header .docs-header-links > a + a {
-  margin-left: 2px;
-}
-
-.docs-layout .docs-header .docs-header-links > a.layui-this {
-  background-color: transparent;
-  color: var(--docs-accent-text);
-}
-
-.docs-layout .docs-header .docs-header-links > a:hover,
-.docs-layout .docs-header .docs-header-links > a:focus-visible {
-  background-color: var(--docs-accent);
-  color: #ffffff;
-}
-
 .docs-header-right a svg {
   width: 16px;
   height: 16px;
@@ -818,6 +788,13 @@ a {
   pointer-events: auto;
 }
 
+@media (hover: none) {
+  .docs-copy-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .vp-doc div[class*="language-"]:focus-within > span.lang,
 .vp-doc div[class*="language-"]:has(.docs-copy-btn:focus-visible) > span.lang {
   opacity: 0;
@@ -960,9 +937,11 @@ body .layui-layer-shade {
 }
 
 .docs-search-results a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 4px;
   width: 100%;
   padding: 10px 12px;
   border: 0;
@@ -977,14 +956,6 @@ body .layui-layer-shade {
 .docs-search-results a:focus-visible {
   background: var(--vp-c-brand-soft);
   color: var(--vp-c-brand-1);
-}
-
-.docs-search-results a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  column-gap: 12px;
-  row-gap: 4px;
 }
 
 .docs-search-results a + a {
@@ -1482,10 +1453,6 @@ body .layui-layer-shade {
     display: none;
   }
 
-  .docs-layout .docs-header .docs-header-links {
-    display: none;
-  }
-
   .docs-layout .docs-side .docs-side-logo,
   .docs-layout.mytsa-mini .docs-side .docs-side-logo {
     width: var(--docs-side-width);
@@ -1559,6 +1526,23 @@ body .layui-layer-shade {
 }
 
 /* ---------- Keyboard focus & reduced motion ---------- */
+
+.docs-skip-link {
+  position: fixed;
+  top: -60px;
+  left: 12px;
+  z-index: 10001;
+  padding: 8px 14px;
+  border-radius: var(--docs-radius);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.docs-skip-link:focus {
+  top: 12px;
+}
 
 .docs-layout a:focus-visible,
 .docs-layout button:focus-visible,

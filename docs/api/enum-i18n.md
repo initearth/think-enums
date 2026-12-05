@@ -12,7 +12,7 @@ public function __construct(
 ```
 
 - `$lang`：ThinkPHP 的 `think\Lang` 实例
-- `$langPath`：语言文件根目录，服务默认绑定为 `<项目根>/lang`
+- `$langPath`：语言文件根目录，服务默认绑定为 `<应用目录>/lang`（可通过 `lang.lang_path` 或顶层 `lang_path` 配置覆盖）
 
 ## 方法
 

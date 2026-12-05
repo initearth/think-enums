@@ -16,7 +16,7 @@ enum UserType: int implements EnhancedEnum
 }
 ```
 
-契约定义了 `EnhancedEnum::DEFAULT_GROUP` 常量与 `defaultMessages()` 方法签名。
+契约定义了 `EnhancedEnum::DEFAULT_GROUP` 常量、`defaultGroup()` 与 `defaultMessages()` 方法签名。`defaultGroup()` 默认读取枚举自身的 `DEFAULT_GROUP` 常量，也可直接覆写来自定义默认语言分组。
 
 ## ResolveMode
 

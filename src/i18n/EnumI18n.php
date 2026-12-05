@@ -40,6 +40,7 @@ class EnumI18n
 
     public function label(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string
     {
+        $group = self::normalizeGroup($case, $group);
         $langset = $this->lang->getLangSet();
         // 分组名大小写不敏感，语言文件与 defaultMessages 统一使用归一化值。
         $groupKey = strtolower($group);
@@ -62,6 +63,17 @@ class EnumI18n
         }
 
         return $this->cache[$fingerprint] = $label;
+    }
+
+    private static function normalizeGroup(\BackedEnum $case, string $group): string
+    {
+        if ($group !== EnhancedEnum::DEFAULT_GROUP) {
+            return $group;
+        }
+
+        return method_exists($case, 'defaultGroup')
+            ? $case::defaultGroup()
+            : EnhancedEnum::DEFAULT_GROUP;
     }
 
     /**

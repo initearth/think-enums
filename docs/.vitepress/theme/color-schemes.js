@@ -30,8 +30,19 @@ export function getThemeVars(scheme, isDark) {
   }
 }
 
+export const themeMetaColors = {
+  light: '#ffffff',
+  dark: '#17171a',
+}
+
+export function resolveThemeMode(stored, prefersDark) {
+  if (stored === 'dark' || stored === 'light') return stored
+  return prefersDark ? 'dark' : 'light'
+}
+
 // 注入到 <head>，在首次绘制前同步应用主题/配色，避免 FOUC。
 export function themeInitScript() {
   const schemes = JSON.stringify(colorSchemes)
-  return `(function(){try{var d=localStorage.getItem('docs-theme')==='dark';var c=localStorage.getItem('docs-color')||'default';var s=${schemes};var scheme=s.find(function(x){return x.id===c})||s[0];var v=d?{'--docs-accent':scheme.accent,'--docs-side-bg':scheme.side,'--docs-logo-bg':scheme.side,'--docs-header-bg':'#232324','--docs-tab-bg':'#232324','--docs-header-text':'rgba(255, 255, 255, 0.8)','--docs-tab-text':'rgba(255, 255, 255, 0.8)','--vp-c-brand-1':scheme.accent,'--vp-c-brand-2':scheme.shades[4],'--vp-c-brand-3':scheme.accent,'--vp-c-brand-soft':scheme.accent+'1f'}:{'--docs-accent':scheme.accent,'--docs-side-bg':scheme.side,'--docs-logo-bg':scheme.logo,'--docs-header-bg':scheme.id==='default'?'#fafafa':scheme.shades[3],'--docs-tab-bg':scheme.shades[0],'--docs-header-text':scheme.id==='default'?'#000000':'#ffffff','--docs-tab-text':'#000000','--vp-c-brand-1':scheme.shades[3],'--vp-c-brand-2':scheme.shades[4],'--vp-c-brand-3':scheme.accent,'--vp-c-brand-soft':scheme.accent+'1f'};document.documentElement.classList.toggle('dark',d);Object.keys(v).forEach(function(k){document.documentElement.style.setProperty(k,v[k])})}catch(e){}})()`
+  const metaColors = JSON.stringify(themeMetaColors)
+  return `(function(){var s=${schemes};var getThemeVars=${getThemeVars.toString()};var resolveThemeMode=${resolveThemeMode.toString()};var metaColors=${metaColors};var storedTheme=null;var c='default';try{storedTheme=localStorage.getItem('docs-theme');c=localStorage.getItem('docs-color')||'default'}catch(e){}try{var d=resolveThemeMode(storedTheme,!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches))==='dark';var scheme=s.find(function(x){return x.id===c})||s[0];var v=getThemeVars(scheme,d);document.documentElement.classList.toggle('dark',d);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',metaColors[d?'dark':'light']);Object.keys(v).forEach(function(k){document.documentElement.style.setProperty(k,v[k])})}catch(e){}})()`
 }

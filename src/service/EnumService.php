@@ -16,8 +16,14 @@ final class EnumService extends Service
 {
     public function register(): void
     {
-        $this->app->bind(EnumI18n::class, static fn (App $app): EnumI18n
-            => new EnumI18n($app->make('lang'), $app->getRootPath() . 'lang'));
+        $this->app->bind(EnumI18n::class, static function (App $app): EnumI18n {
+            $configured = $app->config->get('lang.lang_path') ?? $app->config->get('lang_path');
+            $langPath = is_string($configured) && $configured !== ''
+                ? $configured
+                : $app->getAppPath() . 'lang';
+
+            return new EnumI18n($app->make('lang'), rtrim($langPath, '/\\'));
+        });
     }
 
     public function boot(): void

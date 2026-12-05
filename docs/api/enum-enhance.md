@@ -48,7 +48,7 @@
 | --- | --- |
 | `label(EnumI18n $i18n, string $group)` | 当前 case 的描述 |
 | `labels(EnumI18n $i18n, string $group)` | name => 描述 |
-| `options(EnumI18n $i18n, string $group)` | `['label' => ..., 'value' => ...]` 列表 |
+| `options(EnumI18n $i18n, string $group)` | `['label' => ..., 'value' => ...]` 列表，歧义值跳过 |
 | `toArray(EnumI18n $i18n, string $group)` | name / value / description 明细 |
 | `toSelectArray(EnumI18n $i18n, string $group)` | value => 描述 |
 | `toSelectArrayByValueKey(EnumI18n $i18n, string $group)` | 类型键 => 描述 |
@@ -62,3 +62,5 @@ public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GRO
 ```
 
 返回按 case name 索引的兜底文案。默认实现返回空数组。
+
+`defaultGroup()` 返回未显式传 `$group` 时使用的语言分组，默认读取枚举的 `DEFAULT_GROUP` 常量；可由枚举覆写。上述所有需要 `$group` 的方法都会统一使用它。

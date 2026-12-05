@@ -9,6 +9,7 @@ use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\tests\fixtures\AmbiguousNameCollisionEnum;
+use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\FreeEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
@@ -178,6 +179,11 @@ final class EnumEnhanceTest extends TestCase
         self::assertSame([0 => TestIntEnum::ADMIN, 1 => TestIntEnum::MODERATOR, 2 => TestIntEnum::SUBSCRIBER], TestIntEnum::map());
     }
 
+    public function testOptionsSkipsAmbiguousValuesLikeMap(): void
+    {
+        self::assertSame([], DuplicateValueEnum::options($this->i18n()));
+    }
+
     public function testValueKeyDistinguishesIntAndString(): void
     {
         self::assertSame('i:1', TestIntEnum::valueKey(1));
@@ -230,6 +236,17 @@ final class EnumEnhanceTest extends TestCase
             2 => '订阅用户',
         ], TestIntEnum::toSelectArray($i18n));
         self::assertSame('管理员', TestIntEnum::toArray($i18n)[0]['description']);
+    }
+
+    public function testDefaultGroupCanBeOverridden(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('team', CustomGroupEnum::defaultGroup());
+        self::assertSame('团队负责人', CustomGroupEnum::OWNER->label($i18n));
+        self::assertSame('团队负责人', $i18n->label(CustomGroupEnum::OWNER));
+        self::assertSame('group:team', CustomGroupEnum::MEMBER->label($i18n));
+        self::assertSame([['label' => '团队负责人', 'value' => 1], ['label' => 'group:team', 'value' => 2]], CustomGroupEnum::options($i18n));
     }
 
     public function testToSelectArrayByValueKeyPreservesValueType(): void

@@ -12,7 +12,7 @@ function closeActiveLayer() {
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { colorSchemes, resolveColorScheme, getThemeVars } from './color-schemes.js'
+import { colorSchemes, resolveColorScheme, getThemeVars, resolveThemeMode, themeMetaColors } from './color-schemes.js'
 import Home from './Home.vue'
 
 // 直接从 app provides 读取 VitePress 数据，避免 Windows 盘符大小写导致
@@ -58,6 +58,11 @@ let docsScroller = null
 let sideToggleTimer = null
 let layuiLoadTimer = null
 let toastTimer = null
+let themeQuery = null
+let mobileQuery = null
+const syncSidebarForViewport = () => {
+  if (mobileQuery?.matches) sideCollapsed.value = true
+}
 const copyResetTimers = new WeakMap()
 const copyTimerIds = new Set()
 const frameIds = new Set()
@@ -113,13 +118,19 @@ function applyTheme(value) {
   dark.value = value
   document.documentElement.classList.toggle('dark', dark.value)
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', dark.value ? '#17171a' : '#ffffff')
+  if (meta) meta.setAttribute('content', themeMetaColors[dark.value ? 'dark' : 'light'])
   applyColor(activeColor.value, false)
 }
 
 function initTheme() {
   activeColor.value = resolveColorScheme(safeGet('docs-color', 'default')).id
-  applyTheme(safeGet('docs-theme', 'light') === 'dark')
+  const prefersDark = themeQuery?.matches ?? false
+  applyTheme(resolveThemeMode(safeGet('docs-theme'), prefersDark) === 'dark')
+}
+
+function syncSystemTheme(event) {
+  if (safeGet('docs-theme')) return
+  applyTheme(event.matches)
 }
 
 function toggleTheme() {
@@ -230,49 +241,33 @@ function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => htmlEntities[character])
 }
 
-const markdownModules = import.meta.glob('../../**/*.md', { query: '?raw', import: 'default', eager: true })
+const searchItems = ref([])
+const searchStatus = ref('idle')
+let searchIndexPromise = null
 
-function stripFrontmatter(raw = '') {
-  return String(raw).replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, '')
+function loadSearchItems() {
+  if (searchIndexPromise) return searchIndexPromise
+
+  searchStatus.value = 'loading'
+  searchIndexPromise = window
+    .fetch(withBase('search-index.json'), { signal: lifecycle.signal })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      return response.json()
+    })
+    .then((items) => {
+      searchItems.value = Array.isArray(items) ? items : []
+      searchStatus.value = 'ready'
+    })
+    .catch((error) => {
+      searchIndexPromise = null
+      if (error?.name === 'AbortError' || disposed) return
+      searchItems.value = []
+      searchStatus.value = 'error'
+    })
+
+  return searchIndexPromise
 }
-
-function markdownPathToLink(path = '') {
-  const relative = path.replace(/^\.\.\/\.\.\//, '').replace(/\\/g, '/').replace(/\.md$/, '')
-  if (relative === 'index' || /README$/i.test(relative)) return '/'
-  if (/\/index$/.test(relative)) return `/${relative.replace(/\/index$/, '')}/`
-  return `/${relative}`
-}
-
-function extractMarkdownTitle(raw = '') {
-  const match = stripFrontmatter(raw).match(/^\s*#\s+(.+?)\s*$/m)
-  return match ? match[1].replace(/[`*_[\]()]/g, '').trim() : ''
-}
-
-function normalizeMarkdownText(raw = '') {
-  return stripFrontmatter(raw)
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/~~~[\s\S]*?~~~/g, ' ')
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/[*_>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-const markdownSearchItems = Object.entries(markdownModules)
-  .filter(([path]) => !path.includes('/.vitepress/') && !/\/README\.md$/i.test(path))
-  .map(([path, raw]) => {
-    const link = markdownPathToLink(path)
-    const content = normalizeMarkdownText(raw)
-    const text = extractMarkdownTitle(raw) || link
-    return { text, link, content }
-  })
-  .filter((item) => item.text || item.content)
-
-const searchItems = computed(() => markdownSearchItems)
 
 function buildSummary(content = '', keyword = '') {
   const normalized = keyword.trim().toLowerCase()
@@ -285,6 +280,11 @@ function buildSummary(content = '', keyword = '') {
 }
 
 function renderSearchResults(keyword, listElement) {
+  if (searchStatus.value !== 'ready') {
+    listElement.innerHTML = `<p class="docs-search-empty">${searchStatus.value === 'error' ? '搜索索引加载失败，请稍后重试' : '搜索索引加载中…'}</p>`
+    return
+  }
+
   const normalized = keyword.trim().toLowerCase()
   const items = searchItems.value
     .filter((item) => {
@@ -292,7 +292,7 @@ function renderSearchResults(keyword, listElement) {
       return (
         item.text.toLowerCase().includes(normalized) ||
         item.link.toLowerCase().includes(normalized) ||
-        item.content.toLowerCase().includes(normalized)
+        (item.summary || '').toLowerCase().includes(normalized)
       )
     })
     .slice(0, 12)
@@ -300,7 +300,7 @@ function renderSearchResults(keyword, listElement) {
   listElement.innerHTML = items.length
     ? items
         .map((item) => {
-          const summary = buildSummary(item.content, keyword)
+          const summary = buildSummary(item.summary, keyword)
           return `
             <a href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
               <span>${escapeHtml(item.text)}</span>
@@ -406,6 +406,8 @@ function toast(message) {
 
   const element = document.createElement('div')
   element.className = 'docs-toast'
+  element.setAttribute('role', 'status')
+  element.setAttribute('aria-live', 'polite')
   element.textContent = message
   document.body.appendChild(element)
   toastTimer = window.setTimeout(() => {
@@ -414,8 +416,25 @@ function toast(message) {
   }, 1200)
 }
 
-function createLayerController(type, rawClose) {
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+function focusableElements(root) {
+  if (!root) return []
+
+  return [...root.querySelectorAll(FOCUSABLE_SELECTOR)]
+    .filter((element) => element.getClientRects().length > 0)
+}
+
+function createLayerController(type, rawClose, root = null) {
   const previousFocus = document.activeElement
+  const dialogRoot = root?.querySelector ? root : root?.[0] ?? null
   let closed = false
 
   const finish = (shouldClose) => {
@@ -431,6 +450,33 @@ function createLayerController(type, rawClose) {
   const close = () => finish(true)
   const end = () => finish(false)
   activeLayer = { type, close, end }
+
+  if (dialogRoot) {
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || activeLayer?.close !== close) return
+
+      const focusable = focusableElements(dialogRoot)
+      if (!focusable.length) return
+
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const current = document.activeElement
+
+      if (event.shiftKey && (current === first || !dialogRoot.contains(current))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (current === last || !dialogRoot.contains(current))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }, { signal: lifecycle.signal })
+
+    scheduleFrame(() => {
+      const target = dialogRoot.querySelector('[autofocus]') ?? focusableElements(dialogRoot)[0]
+      target?.focus()
+    })
+  }
+
   return { close, end }
 }
 
@@ -445,7 +491,7 @@ function openFallbackModal(html, type, onReady) {
   overlay.innerHTML = html
   document.body.appendChild(overlay)
 
-  const { close } = createLayerController(type, () => overlay.remove())
+  const { close } = createLayerController(type, () => overlay.remove(), overlay)
   overlay.addEventListener(
     'click',
     (event) => {
@@ -461,7 +507,11 @@ function bindSearch(root, close) {
   const list = root.querySelector('#docs-search-results')
   if (!input || !list) return
 
-  renderSearchResults('', list)
+  renderSearchResults(input.value, list)
+  loadSearchItems().then(() => {
+    if (disposed || !document.contains(list)) return
+    renderSearchResults(input.value, list)
+  })
 
   input.addEventListener(
     'input',
@@ -542,7 +592,7 @@ function openSearch() {
       content: html,
       success(layero, index) {
         if (disposed) return
-        controller = createLayerController('search', () => layuiApi?.layer?.close(index))
+        controller = createLayerController('search', () => layuiApi?.layer?.close(index), layero)
         bindLayerContent(layero, '#docs-search-input', bindSearch, controller.close)
       },
       end() {
@@ -604,7 +654,7 @@ function openSettings() {
       content: html,
       success(layero, index) {
         if (disposed) return
-        controller = createLayerController('settings', () => layuiApi?.layer?.close(index))
+        controller = createLayerController('settings', () => layuiApi?.layer?.close(index), layero)
         bindLayerContent(layero, '.docs-settings-layer', bindSettings, controller.close)
       },
       end() {
@@ -749,8 +799,12 @@ function sendFeedback(value) {
 }
 
 onMounted(async () => {
+  themeQuery = window.matchMedia('(prefers-color-scheme: dark)')
   initTheme()
-  if (window.innerWidth <= 768) sideCollapsed.value = true
+  themeQuery.addEventListener('change', syncSystemTheme)
+  mobileQuery = window.matchMedia('(max-width: 768px)')
+  syncSidebarForViewport()
+  mobileQuery.addEventListener('change', syncSidebarForViewport)
   refreshDocsScroller()
   applyDocsEnhancements()
   collectHeadings()
@@ -777,6 +831,10 @@ onBeforeUnmount(() => {
   copyTimerIds.forEach((id) => window.clearTimeout(id))
   copyTimerIds.clear()
   document.querySelector('.docs-toast')?.remove()
+  themeQuery?.removeEventListener('change', syncSystemTheme)
+  themeQuery = null
+  mobileQuery?.removeEventListener('change', syncSidebarForViewport)
+  mobileQuery = null
   window.removeEventListener('scroll', updateActiveHeading)
   docsScroller?.removeEventListener('scroll', updateActiveHeading)
   window.removeEventListener('keydown', onKeydown)
@@ -808,6 +866,11 @@ watch(
     class="layui-layout layui-layout-admin mytsa-admin docs-layout"
     :class="{ 'mytsa-mini': sideCollapsed }"
   >
+    <a
+      class="docs-skip-link"
+      href="#docs-main"
+    >跳到正文</a>
+
     <div class="layui-header docs-header">
       <ul class="layui-nav layui-layout-left docs-header-left">
         <li
@@ -965,6 +1028,8 @@ watch(
               <button
                 v-else
                 type="button"
+                :aria-expanded="String(isGroupExpanded(group))"
+                :aria-controls="group.items?.length ? 'docs-side-group-' + index : undefined"
                 @click="onSideGroupClick($event, group)"
               >
                 <i
@@ -975,10 +1040,11 @@ watch(
               </button>
               <dl
                 v-if="group.items?.length"
+                :id="'docs-side-group-' + index"
                 class="layui-nav-child"
               >
                 <dd
-                  v-for="item in group.items"
+                  v-for="(item, itemIndex) in group.items"
                   :key="item.text"
                   :class="{
                     'layui-this': item.link && isActive(item.link),
@@ -996,12 +1062,15 @@ watch(
                   <button
                     v-else
                     type="button"
+                    :aria-expanded="String(isSubgroupExpanded(group, item))"
+                    :aria-controls="item.items?.length ? 'docs-side-subgroup-' + index + '-' + itemIndex : undefined"
                     @click="onSideGroupClick($event, item, group)"
                   >
                     {{ item.text }}
                   </button>
                   <dl
                     v-if="item.items?.length"
+                    :id="'docs-side-subgroup-' + index + '-' + itemIndex"
                     class="layui-nav-child docs-nav-subchild"
                   >
                     <dd
@@ -1035,7 +1104,11 @@ watch(
       <div class="mytsa-tab-page docs-tab-page">
         <div class="layui-tab-item layui-show">
           <div class="docs-body-inner">
-            <div class="docs-main-column">
+            <div
+              id="docs-main"
+              class="docs-main-column"
+              tabindex="-1"
+            >
               <div
                 class="layui-card docs-content-card"
                 :class="{ 'docs-home-shell': isHome }"

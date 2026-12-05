@@ -44,6 +44,23 @@ public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GRO
 }
 ```
 
+## 默认分组
+
+`defaultGroup()` 决定未显式传 `$group` 时使用的语言分组，默认读取枚举自身的 `DEFAULT_GROUP` 常量：
+
+```php
+enum UserType: int implements EnhancedEnum
+{
+    use EnumEnhance;
+
+    public const string DEFAULT_GROUP = 'admin';
+
+    case ADMINISTRATOR = 0;
+}
+```
+
+也可以直接覆写 `defaultGroup()`；trait 的 `label()`、`labels()`、`options()`、`toArray()` 和 `toSelectArray*()` 都会统一使用它。
+
 ## 启动自检
 
 重复 backing value 无法按值唯一确定 case。启动时可主动检查：

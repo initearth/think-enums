@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\internal;
 
+use Initearth\ThinkEnums\contract\EnhancedEnum;
+
 /**
  * 枚举索引：按枚举类缓存不可变元数据。缓存内容与请求上下文无关。
  *
@@ -13,6 +15,23 @@ final class EnumIndex
 {
     /** @var array<class-string, self> */
     private static array $cache = [];
+
+    /** @var array<class-string, string> */
+    private static array $defaultGroups = [];
+
+    /**
+     * @param class-string $class
+     */
+    public static function defaultGroup(string $class): string
+    {
+        return self::$defaultGroups[$class] ??= (static function () use ($class): string {
+            $reflection = new \ReflectionClass($class);
+
+            return $reflection->hasConstant('DEFAULT_GROUP')
+                ? (string) $reflection->getConstant('DEFAULT_GROUP')
+                : EnhancedEnum::DEFAULT_GROUP;
+        })();
+    }
 
     /** @var list<\BackedEnum> */
     public private(set) array $cases;

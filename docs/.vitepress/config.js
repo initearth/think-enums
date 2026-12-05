@@ -1,4 +1,114 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { themeInitScript } from './theme/color-schemes.js'
+
+const docsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+function unquote(value = '') {
+  return value.replace(/^['"]|['"]$/g, '').trim()
+}
+
+function listMarkdownFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') return []
+    const fullPath = path.join(dir, entry.name)
+    if (entry.isDirectory()) return listMarkdownFiles(fullPath)
+    return entry.isFile() && /\.md$/i.test(entry.name) ? [fullPath] : []
+  })
+}
+
+function stripFrontmatter(raw = '') {
+  return String(raw).replace(/^---\r?\n[\s\S]*?\r?\n---(\r?\n|$)/, '')
+}
+
+function normalizeMarkdownText(raw = '') {
+  return stripFrontmatter(raw)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[*_>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function extractMarkdownTitle(raw = '', link = '') {
+  const source = stripFrontmatter(raw)
+  const heading = source.match(/^\s*#\s+(.+?)\s*$/m)
+  if (heading) return heading[1].replace(/[`*_[\]()]/g, '').trim()
+  const metaTitle = raw.match(/^title:\s*(.+?)\s*$/m)
+  if (metaTitle) return unquote(metaTitle[1])
+  const heroName = raw.match(/^hero:[\s\S]*?^\s{2}name:\s*(.+?)\s*$/m)
+  return heroName ? unquote(heroName[1]) : link
+}
+
+function extractFrontmatterSummary(raw = '') {
+  const frontmatter = raw.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[1] ?? ''
+  return frontmatter
+    .split(/\r?\n/)
+    .map((line) => line.match(/^\s*(?:text|tagline|details|description):\s*(.+?)\s*$/)?.[1])
+    .filter(Boolean)
+    .map(unquote)
+    .join(' ')
+}
+
+function markdownPathToLink(filePath) {
+  const relative = path.relative(docsDir, filePath).replace(/\\/g, '/').replace(/\.md$/i, '')
+  if (relative === 'index' || /README$/i.test(relative)) return '/'
+  if (/\/index$/.test(relative)) return `/${relative.replace(/\/index$/, '')}/`
+  return `/${relative}`
+}
+
+function buildSearchIndex() {
+  return listMarkdownFiles(docsDir)
+    .filter((filePath) => !/README\.md$/i.test(filePath))
+    .map((filePath) => {
+      const raw = fs.readFileSync(filePath, 'utf8')
+      const link = markdownPathToLink(filePath)
+      const content = normalizeMarkdownText(raw) || extractFrontmatterSummary(raw)
+      return {
+        text: extractMarkdownTitle(raw, link),
+        link,
+        summary: content.slice(0, 420),
+      }
+    })
+    .filter((item) => item.text && item.link && item.summary)
+    .sort((a, b) => a.link.localeCompare(b.link, 'zh-CN'))
+}
+
+function docsSearchIndexPlugin() {
+  let payload = ''
+  let isSsrBuild = false
+  const createPayload = () => JSON.stringify(buildSearchIndex())
+
+  return {
+    name: 'docs-search-index',
+    configResolved(config) {
+      isSsrBuild = Boolean(config.build?.ssr)
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const requestPath = String(req.url || '').split('?')[0]
+        if (!requestPath.endsWith('/search-index.json')) return next()
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-cache')
+        res.end(createPayload())
+      })
+    },
+    buildStart() {
+      payload = createPayload()
+    },
+    generateBundle() {
+      if (isSsrBuild) return
+      this.emitFile({ type: 'asset', fileName: 'search-index.json', source: payload || createPayload() })
+    },
+  }
+}
 
 // ══════════════════════════════════════════════════════════
 // 仓库 / 包信息
@@ -28,6 +138,7 @@ export default {
   srcExclude: ['README.md'],
 
   vite: {
+    plugins: [docsSearchIndexPlugin()],
     server: {
       watch: {
         ignored: ['**/docs/.vitepress/dist/**', '**/.vitepress/dist/**'],

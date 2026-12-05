@@ -16,6 +16,13 @@ use think\event\HttpEnd;
 
 final class EnumServiceTest extends TestCase
 {
+    private function langPath(EnumI18n $i18n): string
+    {
+        $property = new \ReflectionProperty(EnumI18n::class, 'langPath');
+
+        return (string) $property->getValue($i18n);
+    }
+
     public function testComposerDeclaresThinkServiceWithoutConfig(): void
     {
         $root = dirname(__DIR__);
@@ -39,6 +46,39 @@ final class EnumServiceTest extends TestCase
 
             self::assertInstanceOf(EnumI18n::class, $app->make(EnumI18n::class));
             self::assertSame($app->make(EnumI18n::class), EnumLabel::instance());
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
+    public function testUsesFrameworkLangPathByDefault(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+
+        try {
+            (new EnumService($app))->register();
+
+            self::assertSame(
+                rtrim($app->getAppPath() . 'lang', '/\\'),
+                $this->langPath($app->make(EnumI18n::class)),
+            );
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
+    public function testLangPathConfigOverridesDefault(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+        $path = dirname(__DIR__) . '/tests/lang';
+        $app->config->set(['lang_path' => $path], 'lang');
+
+        try {
+            (new EnumService($app))->register();
+
+            self::assertSame(rtrim($path, '/\\'), $this->langPath($app->make(EnumI18n::class)));
         } finally {
             Container::setInstance($previous);
         }

@@ -22,7 +22,7 @@ backing value 严格区分类型。整数枚举 `UserType: int` 的 `1` 与字�
 
 **Q：可以在没有 ThinkPHP 的项目里使用吗？**
 
-解析、比较、导出等语义 API 只需要 Composer 自动加载。描述 API 依赖 `EnumI18n` 与 `think\Lang`，因此仍需要本包依赖中的 ThinkPHP 组件。
+不可以。本包定位为 ThinkPHP 8.1+ 专用包，`composer.json` 强制依赖 `topthink/framework ^8.1`；即使只使用解析、比较、导出 API，Composer 也会要求安装 ThinkPHP 组件。
 
 **Q：切换语言后需要手动清缓存吗？**
 

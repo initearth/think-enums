@@ -12,7 +12,9 @@
 
 ## 简介
 
-`think-enums` 在原生 `BackedEnum` 之上补充语义解析、比较与导出能力，并提供可替换的 ThinkPHP 8 多语言描述服务。业务枚举无需继承基类，只需引入 trait；描述既可通过容器注入，也可通过静态门面获取。
+`think-enums` 是面向 ThinkPHP 8.1+ 项目的枚举增强包，在原生 `BackedEnum` 之上补充语义解析、比较与导出能力，并提供可替换的多语言描述服务。业务枚举无需继承基类，只需引入 trait；描述既可通过容器注入，也可通过静态门面获取。
+
+> 本包依赖 `topthink/framework ^8.1`，仅支持 ThinkPHP 8.1+ 项目；非 ThinkPHP 项目无法通过 Composer 安装。
 
 本包不负责定义业务枚举、不接管请求生命周期，也不替代 ThinkPHP 的 `Lang` 配置。
 
@@ -153,7 +155,7 @@ enum UserType: int implements EnhancedEnum
 
 #### 语言文件
 
-语言文件位于 `<项目根>/lang/<语言集>/<分组>.php`，默认分组为 `enums`：
+语言文件默认位于 `<应用目录>/lang/<语言集>/<分组>.php`（与 ThinkPHP 自带语言包目录一致），默认分组为 `enums`：
 
 ```php
 // lang/zh-cn/enums.php
@@ -186,7 +188,7 @@ return [
 自定义分组作为第二个参数传入：
 
 ```php
-$i18n->label(UserType::ADMINISTRATOR, 'custom'); // 读取 lang/<语言集>/custom.php
+$i18n->label(UserType::ADMINISTRATOR, 'custom'); // 读取 <语言路径>/<语言集>/custom.php
 ```
 
 分组名大小写不敏感，会统一转小写后读取文件并传给 `defaultMessages()`。
@@ -197,7 +199,16 @@ $i18n->label(UserType::ADMINISTRATOR, 'custom'); // 读取 lang/<语言集>/cust
 
 #### 自定义路径或翻译源
 
-默认语言路径为项目根目录下的 `lang/`。需要自定义时重新绑定容器：
+默认语言路径为 ThinkPHP 应用目录下的 `lang/`（通常是 `app/lang/`）。可通过 `config/lang.php` 的 `lang_path` 覆盖；也支持顶层 `lang_path` 配置：
+
+```php
+// config/lang.php
+return [
+    'lang_path' => root_path() . 'resources' . DIRECTORY_SEPARATOR . 'lang',
+];
+```
+
+服务绑定会优先读取该配置；若需要完全自定义加载逻辑，可重新绑定容器：
 
 ```php
 $this->app->instance(EnumI18n::class, new EnumI18n(
