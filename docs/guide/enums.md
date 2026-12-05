@@ -1,3 +1,7 @@
+---
+description: 在 BackedEnum 中引入 EnumEnhance trait 与可选 EnhancedEnum 契约。
+---
+
 # 定义枚举
 
 ## 引入 trait

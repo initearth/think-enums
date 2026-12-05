@@ -20,22 +20,54 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: json, mbstring
+          extensions: json, mbstring, ctype
           coverage: none
+          tools: composer:v2
+
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version: $VERSION (expected x.y.z)"
+            exit 1
+          fi
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION already exists"
+            exit 1
+          fi
+          if grep -Fq "## [$VERSION]" CHANGELOG.md; then
+            echo "CHANGELOG.md already contains v$VERSION"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run quality checks
+        run: composer check
 
       - name: Promote changelog
-        run: php tools/release-changelog.php "${{ inputs.version }}"
+        env:
+          VERSION: ${{ inputs.version }}
+        run: php tools/release-changelog.php "$VERSION"
 
       - name: Commit and tag
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CHANGELOG.md docs/changelog.md
-          git commit -m "chore: release v${{ inputs.version }}"
-          git tag "v${{ inputs.version }}"
+          git commit -m "chore: release v$VERSION"
+          git fetch origin main
+          git pull --rebase origin main
+          git tag "v$VERSION"
           git push origin HEAD:main --follow-tags

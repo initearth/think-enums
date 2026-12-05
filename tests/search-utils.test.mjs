@@ -15,6 +15,7 @@ test('searchStatusMessage covers loading, empty and result states', () => {
   assert.equal(searchStatusMessage('loading'), '搜索索引加载中…')
   assert.equal(searchStatusMessage('error'), '搜索索引加载失败，请稍后重试')
   assert.equal(searchStatusMessage('ready', 12), '共 12 条文档')
+  assert.equal(searchStatusMessage('ready', 42, false, 12), '显示前 12 条，共 42 条文档')
   assert.equal(searchStatusMessage('ready', 3, true), '找到 3 条结果')
   assert.equal(searchStatusMessage('ready', 0, true), '没有找到匹配页面')
 })

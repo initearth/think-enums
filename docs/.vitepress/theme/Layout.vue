@@ -58,6 +58,7 @@ const siteLogo = computed(() => site.value?.themeConfig?.logo || '/logo.svg')
 const {
   currentPath,
   sidebarGroups,
+  expandedGroups,
   prevItem,
   nextItem,
   sideCollapsed,

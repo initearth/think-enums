@@ -56,10 +56,14 @@ export function scoreSearchItem(item, keyword = '') {
   return score
 }
 
-export function searchStatusMessage(status = 'idle', count = 0, hasKeyword = false) {
+export function searchStatusMessage(status = 'idle', count = 0, hasKeyword = false, visibleCount = count) {
   if (status === 'error') return '搜索索引加载失败，请稍后重试'
   if (status !== 'ready') return '搜索索引加载中…'
-  if (!hasKeyword) return `共 ${count} 条文档`
+  if (!hasKeyword) {
+    return visibleCount < count
+      ? `显示前 ${visibleCount} 条，共 ${count} 条文档`
+      : `共 ${count} 条文档`
+  }
 
   return count > 0 ? `找到 ${count} 条结果` : '没有找到匹配页面'
 }

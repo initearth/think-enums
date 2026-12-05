@@ -1,3 +1,7 @@
+---
+description: 了解 think-enums 的维护者、源码仓库与包地址。
+---
+
 # 关于我们
 
 think-enums 是一个面向 ThinkPHP 8 的枚举增强工具，提供枚举定义、多语言描述、缓存与生命周期管理等能力。

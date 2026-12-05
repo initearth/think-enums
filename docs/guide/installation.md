@@ -1,3 +1,7 @@
+---
+description: 安装 think-enums、注册服务并验证最小可用示例。
+---
+
 # 安装
 
 ## Composer 安装

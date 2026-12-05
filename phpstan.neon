@@ -6,5 +6,4 @@ parameters:
     - tools
   excludePaths:
     - tests/fixtures
-    - tests/EnumEnhanceTest.php
   treatPhpDocTypesAsCertain: false

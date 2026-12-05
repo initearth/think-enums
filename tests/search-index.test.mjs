@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import test from 'node:test'
-import { buildSearchEntries, buildSearchIndex, buildSearchIndexManifest, buildSearchManifest, slugifyHeading } from '../docs/.vitepress/search-index.js'
+import {
+  buildSearchEntries,
+  buildSearchIndex,
+  buildSearchIndexManifest,
+  buildSearchManifest,
+  docsSearchIndexPlugin,
+  slugifyHeading,
+} from '../docs/.vitepress/search-index.js'
 
 test('slugifyHeading matches VitePress heading anchors', () => {
   assert.equal(slugifyHeading('1. 定义枚举'), '_1-定义枚举')
@@ -88,4 +95,34 @@ test('buildSearchManifest records skipped pages and sections', () => {
     entries: buildSearchIndex(),
     skipped: buildSearchIndexManifest().skipped,
   })
+})
+
+test('docsSearchIndexPlugin watches markdown and still serves JSON after invalidation', () => {
+  const plugin = docsSearchIndexPlugin()
+  const watchers = {}
+  const middlewares = []
+  plugin.configureServer({
+    watcher: { on: (event, handler) => { watchers[event] = handler } },
+    middlewares: { use: (handler) => middlewares.push(handler) },
+  })
+
+  assert.deepEqual(Object.keys(watchers).sort(), ['add', 'change', 'unlink'])
+  watchers.add('docs/guide/new.md')
+  watchers.change('docs/guide/new.md')
+  watchers.unlink('docs/guide/style.css')
+
+  const headers = {}
+  let body = ''
+  let nextCalled = false
+  const response = {
+    statusCode: 0,
+    setHeader(name, value) { headers[name] = value },
+    end(value) { body = value },
+  }
+  middlewares[0]({ url: '/search-index.json' }, response, () => { nextCalled = true })
+
+  assert.equal(nextCalled, false)
+  assert.equal(response.statusCode, 200)
+  assert.equal(headers['Content-Type'], 'application/json; charset=utf-8')
+  assert.ok(Array.isArray(JSON.parse(body)))
 })

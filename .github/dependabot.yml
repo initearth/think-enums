@@ -7,6 +7,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    labels:
+      - skip-changelog
+      - deps
     commit-message:
       prefix: "deps(composer)"
     groups:
@@ -24,6 +27,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    labels:
+      - skip-changelog
+      - deps
     commit-message:
       prefix: "deps(npm)"
     groups:
@@ -41,5 +47,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    labels:
+      - skip-changelog
+      - deps
     commit-message:
       prefix: "deps(actions)"

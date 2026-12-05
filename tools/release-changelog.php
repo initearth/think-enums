@@ -14,6 +14,10 @@ function changelogPromoteUnreleased(string $root, string $version, string $date)
     }
 
     $changelog = changelogReadRoot($root);
+    if (preg_match('/^## \[' . preg_quote($version, '/') . '\]/m', $changelog) === 1) {
+        throw new RuntimeException(sprintf('CHANGELOG.md 已包含版本 %s', $version));
+    }
+
     $pattern = '/(## \[Unreleased\]\R+)(.*?)(\R+## \[|\z)/s';
     $updated = preg_replace_callback(
         $pattern,

@@ -109,6 +109,16 @@ function apiDocEvaluateDefault(string $expression, ?string $contextClass): ?stri
     return null;
 }
 
+function apiDocIsEscaped(string $text, int $index): bool
+{
+    $slashes = 0;
+    for ($cursor = $index - 1; $cursor >= 0 && $text[$cursor] === '\\'; $cursor--) {
+        $slashes++;
+    }
+
+    return $slashes % 2 === 1;
+}
+
 /**
  * @return list<string>
  */
@@ -124,7 +134,7 @@ function apiDocSplitParameters(string $parameterText): array
         $char = $parameterText[$index];
         if ($quote !== null) {
             $current .= $char;
-            if ($char === $quote && ($index === 0 || $parameterText[$index - 1] !== '\\')) {
+            if ($char === $quote && !apiDocIsEscaped($parameterText, $index)) {
                 $quote = null;
             }
 

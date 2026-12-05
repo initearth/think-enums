@@ -22,12 +22,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+        with:
+          fetch-depth: 0
 
       - name: Check changelog update
         if: github.event_name == 'pull_request'
         run: |
           base="origin/${{ github.base_ref }}"
-          git fetch origin "${{ github.base_ref }}" --depth=1
+          git fetch origin "${{ github.base_ref }}:refs/remotes/${base}" --depth=1
           if git diff --name-only "$base...HEAD" | grep -qx 'CHANGELOG.md'; then
             exit 0
           fi
@@ -41,7 +45,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: json, mbstring
+          extensions: json, mbstring, ctype
           coverage: none
           tools: composer:v2
 
@@ -70,12 +74,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: json, mbstring
+          extensions: json, mbstring, ctype
           coverage: pcov
           tools: composer:v2
 
@@ -129,12 +135,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: json, mbstring
+          extensions: json, mbstring, ctype
           coverage: none
           tools: composer:v2
 
@@ -166,6 +174,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -183,9 +193,6 @@ jobs:
       - name: Audit PHP dependencies
         run: composer audit --locked --format=plain
 
-      - name: Audit production npm dependencies
-        run: npm audit --omit=dev --audit-level=high
-
       - name: Audit development npm dependencies
         run: npm run audit:dev
 
@@ -197,6 +204,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+        with:
+          fetch-depth: 0
 
       - name: Lint workflows
         uses: reviewdog/action-actionlint@v1
@@ -213,13 +224,23 @@ jobs:
         run: npm ci
 
       - name: Check whitespace
-        run: git diff --check HEAD^1 HEAD
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="origin/${{ github.base_ref }}"
+            git fetch origin "${{ github.base_ref }}:refs/remotes/${base}" --depth=1
+          else
+            base="HEAD^1"
+          fi
+          git diff --check "$base" HEAD
 
       - name: Lint
         run: npm run lint
 
       - name: Docs JS tests
         run: npm run test:docs
+
+      - name: Docs metadata tests
+        run: npm run test:meta
 
       - name: Build docs
         run: npm run docs:build

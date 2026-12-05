@@ -1,3 +1,7 @@
+---
+description: think-enums 公开类型与 API 文档导航。
+---
+
 # API 参考
 
 本区是手写的核心 API 说明。`internal/` 下的类型属于内部实现，不承诺跨版本兼容。

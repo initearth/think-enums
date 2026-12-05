@@ -21,6 +21,7 @@ function changelogDocsContent(string $root): string
     return implode("\n", [
         '---',
         'title: 版本说明',
+        'description: think-enums 各版本的变更记录与升级提示。',
         '---',
         '',
         '# 版本说明',

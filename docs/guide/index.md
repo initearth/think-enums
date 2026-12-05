@@ -1,3 +1,7 @@
+---
+description: 了解 think-enums 解决的问题、核心能力与文档导航。
+---
+
 # 简介
 
 `think-enums` 是一个 PHP 枚举增强包，在原生 `BackedEnum` 之上提供语义解析、比较、导出与可替换的多语言描述，并内置 ThinkPHP 8 适配。

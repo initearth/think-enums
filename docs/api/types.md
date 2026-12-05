@@ -1,3 +1,7 @@
+---
+description: EnhancedEnum、ResolveMode、HttpStatusCode 与 DuplicateValueException 类型参考。
+---
+
 # 类型与异常
 
 ## EnhancedEnum

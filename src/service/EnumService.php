@@ -20,7 +20,7 @@ final class EnumService extends Service
             $configured = $app->config->get('lang.lang_path') ?? $app->config->get('lang_path');
             $langPath = is_string($configured) && $configured !== ''
                 ? $configured
-                : $app->getAppPath() . 'lang';
+                : rtrim($app->getAppPath(), '/\\') . DIRECTORY_SEPARATOR . 'lang';
 
             return new EnumI18n($app->make('lang'), rtrim($langPath, '/\\'));
         });

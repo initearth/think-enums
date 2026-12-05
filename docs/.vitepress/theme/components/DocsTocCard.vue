@@ -28,6 +28,7 @@ const emit = defineEmits(['navigate'])
           :key="heading.slug"
           :href="'#' + heading.slug"
           :class="{ active: activeHeading === heading.slug, 'docs-toc-level-3': heading.level === 3 }"
+          :aria-current="activeHeading === heading.slug ? 'location' : undefined"
           @click="emit('navigate', { event: $event, slug: heading.slug })"
         >
           {{ heading.title }}

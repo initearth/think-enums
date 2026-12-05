@@ -43,7 +43,7 @@ npm run lint
 | --- | --- |
 | PHP | `^8.4` |
 | 框架依赖 | `topthink/framework ^8.1` |
-| 扩展 | 无强制扩展；CI 安装 `json`、`mbstring` |
+| 扩展 | 经 `topthink/framework` 传递依赖需 `json`、`mbstring`、`ctype` |
 | 开发依赖 | `phpunit/phpunit ^11.5` |
 
 ## 兼容性
@@ -95,10 +95,11 @@ int(1)
 
 | 配置项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| 语言目录 | `string` | `<项目根>/lang` | 通过重新绑定 `EnumI18n` 修改 |
+| 语言目录 | `string` | `<应用目录>/lang` | 通过 `lang.lang_path` 或重新绑定 `EnumI18n` 修改 |
 | 默认分组 | `string` | `enums` | `EnhancedEnum::DEFAULT_GROUP` |
-| 描述缓存上限 | `int` | `256` | 实例内 LRU 淘汰 |
-| 语言快照上限 | `int` | `32` | 实例内 LRU 淘汰 |
+| 描述缓存上限 | `int` | `256` | `EnumI18n` 构造参数 `$maxEntries`，实例内 LRU 淘汰 |
+| 语言快照上限 | `int` | `32` | `EnumI18n` 构造参数 `$maxSnapshots`，实例内 LRU 淘汰 |
+| 缺文案策略 | `string` | `fallback` | 构造参数 `$missingLabelMode`，可设 `strict` |
 | 自动清理 | `bool` | 启用 | `EnumService` 在 `HttpEnd` 清理容器实例 |
 
 ## 进阶用法
@@ -155,7 +156,7 @@ enum UserType: int implements EnhancedEnum
 
 #### 语言文件
 
-语言文件默认位于 `<应用目录>/lang/<语言集>/<分组>.php`（与 ThinkPHP 自带语言包目录一致），默认分组为 `enums`：
+语言文件默认位于 `<应用目录>/lang/<语言集>/<分组>.php`，默认分组为 `enums`。注意 ThinkPHP 自带语言包使用 `<应用目录>/lang/<语言集>.php` 扁平结构，两者是并存的两套文件：
 
 ```php
 // lang/zh-cn/enums.php
@@ -297,7 +298,8 @@ UserType::MODERATOR->isAny([UserType::ADMINISTRATOR, UserType::MODERATOR]);
 - `tryFromValue()` / `tryGuess()` / `tryResolve()` 返回 `null`
 - `hasValue()` 返回 `false`，`hasAmbiguousValue()` 返回 `true`
 - `toSelectArray()` / `toSelectArrayByValueKey()` 抛异常
-- `map()` / `mapByValueKey()` 跳过歧义值
+- `map()` / `mapByValueKey()` / `options()` 静默跳过歧义值；`labels()` / `toArray()` 保留全部 case
+- 需要严格行为时使用 `mapStrict()` / `optionsStrict()`，它们会抛 `DuplicateValueException`
 
 `DuplicateValueException` 继承自 `\ValueError`，可用 `catch (\ValueError)` 统一捕获。启动时可自检：
 

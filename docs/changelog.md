@@ -1,5 +1,6 @@
 ---
 title: 版本说明
+description: think-enums 各版本的变更记录与升级提示。
 ---
 
 # 版本说明
@@ -32,6 +33,9 @@ title: 版本说明
 - 示例可执行烟测，运行可独立执行的示例并检查其余文件的跳过理由。
 - `coverage:calibrate` 工具，从 Clover 报告生成带安全裕度的阈值建议。
 - 示例烟测分类完整性检查，所有示例 PHP 文件必须显式归类并执行或说明跳过原因。
+- `EnumEnhance::mapStrict()` / `optionsStrict()`：遇到重复 backing value 时抛异常，作为静默跳过版本的严格替代。
+- `EnumI18n` 构造参数 `$maxEntries`、`$maxSnapshots` 与 `$missingLabelMode`，支持自定义缓存上限与严格缺文案模式。
+- npm 统一 `test` 入口、文档页面 description 元数据守卫与 SFC props 契约测试。
 
 ### Changed
 
@@ -46,6 +50,11 @@ title: 版本说明
 - 文档主题 `Layout.vue` 拆分为 composables 与独立组件，只保留编排职责。
 - `custom.css` 按职责拆分为 `theme/styles/` 下的多个样式文件，由聚合入口保持原有顺序。
 - CI coverage job 在 Job Summary 输出非阻断的覆盖率校准建议，便于实测后更新阈值。
+- 默认语言分组比较改为大小写不敏感，`ENUMS` 与 `enums` 解析一致。
+- case 名回退格式化改用 `mb_convert_case(..., MB_CASE_TITLE, 'UTF-8')`，支持非 ASCII 名称。
+- CI checkout 统一完整历史；发布流程先校验版本与质量门禁再打 tag；Dependabot PR 自动获得 `skip-changelog` 标签。
+- 文档站 `siteUrl` 支持 `VITEPRESS_SITE_URL` 覆盖；dev 模式搜索索引随 Markdown 变更失效；搜索状态显示实际总数。
+- PHPStan 不再排除 `tests/EnumEnhanceTest.php`；PHPUnit 对 deprecation / notice 失败。
 
 ### Fixed
 
@@ -53,6 +62,10 @@ title: 版本说明
 - 补齐枚举描述缓存、语言快照 LRU、歧义值 `tryResolve()` / `hasValue()` 等行为测试。
 - 修正 `fromValues()` 的 PHPDoc，使其与实际只接受 `int|string` 的行为一致。
 - 修正 npm 安全门禁，改为审计开发依赖并按公告 ID 管理已复核的不可修复项。
+- 修复 `setAppPath()` 未带尾部分隔符时默认语言路径被拼错的问题。
+- 修复 `Layout.vue` 未从导航 composable 解构 `expandedGroups` 导致侧栏分组无法折叠的问题。
+- 修正 README、examples 与维护文档中关于扩展依赖、语言目录、示例 case 和 CHANGELOG 维护方式的表述。
+- 发布工具拒绝重复版本；API 文档检查器正确处理转义引号前的偶数个反斜杠。
 
 ## [1.0.0] - 2026-12-04
 

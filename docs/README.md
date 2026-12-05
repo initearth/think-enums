@@ -87,7 +87,7 @@ think-enums/
 │   │   ├── cache/             构建缓存（不纳入版本管理/监听）
 │   │   └── dist/              构建产物（不纳入版本管理/监听）
 │   ├── index.md               首页数据与 frontmatter
-│   ├── changelog.md           版本说明（不维护根目录 CHANGELOG.md）
+│   ├── changelog.md           版本说明（由根目录 CHANGELOG.md 生成，禁止直接编辑）
 │   ├── guide/                 使用指南
 │   ├── api/                   API 参考
 │   └── public/                logo / favicon
@@ -109,4 +109,4 @@ think-enums/
 └── README.md
 ```
 
-新增页面后，记得同步更新 `config.js` 的 `nav` 或 `sidebar`。
+新增页面后，记得同步更新 `config.js` 的 `sidebar`。

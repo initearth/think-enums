@@ -58,7 +58,7 @@ export function useSearch({ withBase, externalAttrs, signal, scheduleFrame, isDi
 
     if (searchStatus.value !== 'ready') {
       const message = searchStatusMessage(searchStatus.value)
-      listElement.innerHTML = `<p class="docs-search-empty">${escapeHtml(message)}</p>`
+      listElement.innerHTML = ''
       if (status) status.textContent = message
       clearActive()
       return 0
@@ -80,11 +80,11 @@ export function useSearch({ withBase, externalAttrs, signal, scheduleFrame, isDi
           `
           })
           .join('')
-      : '<p class="docs-search-empty">没有找到匹配页面</p>'
+      : ''
 
     clearActive()
     if (status) {
-      status.textContent = searchStatusMessage('ready', items.length, Boolean(normalized))
+      status.textContent = searchStatusMessage('ready', searchItems.value.length, Boolean(normalized), items.length)
     }
     input?.setAttribute('aria-expanded', String(items.length > 0))
     return items.length

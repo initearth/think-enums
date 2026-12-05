@@ -1,3 +1,7 @@
+---
+description: EnumEnhance trait 的查询、解析、比较、描述与导出方法参考。
+---
+
 # EnumEnhance
 
 `Initearth\ThinkEnums\support\EnumEnhance` 是枚举语义 trait，适用于 `BackedEnum`。
@@ -38,8 +42,9 @@
 | `isNot(BackedEnum $enum): bool` | `is()` 的反向 |
 | `isAny(array $enums): bool` | 是否命中列表中的任一 case |
 | `valueKey(int\|string $value): string` | 生成 `i:1` / `s:1` 形式的类型键 |
-| `map(): array` | 按原始 value 建立 case 映射 |
-| `mapByValueKey(): array` | 按类型键建立 case 映射 |
+| `map(): array` | 按原始 value 建立 case 映射，歧义值跳过 |
+| `mapStrict(): array` | 严格版；存在歧义值时抛 `DuplicateValueException` |
+| `mapByValueKey(): array` | 按类型键建立 case 映射，歧义值跳过 |
 
 ## 描述与导出
 
@@ -50,6 +55,7 @@
 | `label(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): string` | 当前 case 的描述 |
 | `labels(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | name => 描述 |
 | `options(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | `['label' => ..., 'value' => ...]` 列表，歧义值跳过 |
+| `optionsStrict(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | 严格版；存在歧义值时抛 `DuplicateValueException` |
 | `toArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | name / value / description 明细 |
 | `toSelectArray(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | value => 描述 |
 | `toSelectArrayByValueKey(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array` | 类型键 => 描述 |

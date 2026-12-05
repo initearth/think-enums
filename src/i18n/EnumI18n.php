@@ -22,9 +22,13 @@ use think\Lang;
  */
 class EnumI18n
 {
-    private const int MAX_ENTRIES = 256;
+    private const int DEFAULT_MAX_ENTRIES = 256;
 
-    private const int MAX_SNAPSHOTS = 32;
+    private const int DEFAULT_MAX_SNAPSHOTS = 32;
+
+    private const string MODE_FALLBACK = 'fallback';
+
+    private const string MODE_STRICT = 'strict';
 
     /** @var array<string, array<string, array<string, string>>> 快照键（langset|group）=> 类名 => case => 文案 */
     private array $messages = [];
@@ -35,7 +39,16 @@ class EnumI18n
     public function __construct(
         private readonly Lang $lang,
         private readonly string $langPath,
+        private readonly int $maxEntries = self::DEFAULT_MAX_ENTRIES,
+        private readonly int $maxSnapshots = self::DEFAULT_MAX_SNAPSHOTS,
+        private readonly string $missingLabelMode = self::MODE_FALLBACK,
     ) {
+        if ($maxEntries < 1 || $maxSnapshots < 1) {
+            throw new \InvalidArgumentException('EnumI18n cache limits must be positive integers');
+        }
+        if (!in_array($missingLabelMode, [self::MODE_FALLBACK, self::MODE_STRICT], true)) {
+            throw new \InvalidArgumentException(sprintf('Invalid missing label mode "%s"', $missingLabelMode));
+        }
     }
 
     public function label(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string
@@ -55,10 +68,22 @@ class EnumI18n
         }
 
         $label = $this->translate($langset, $groupKey, $case)
-            ?? $this->fallback($case, $groupKey)
-            ?? ucwords(strtolower(str_replace('_', ' ', $case->name)));
+            ?? $this->fallback($case, $groupKey);
 
-        if (count($this->cache) >= self::MAX_ENTRIES) {
+        if ($label === null) {
+            if ($this->missingLabelMode === self::MODE_STRICT) {
+                throw new \RuntimeException(sprintf(
+                    'Missing label for %s::%s in group "%s"',
+                    $case::class,
+                    $case->name,
+                    $groupKey,
+                ));
+            }
+
+            $label = mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8');
+        }
+
+        if (count($this->cache) >= $this->maxEntries) {
             unset($this->cache[array_key_first($this->cache)]);
         }
 
@@ -67,7 +92,7 @@ class EnumI18n
 
     private static function normalizeGroup(\BackedEnum $case, string $group): string
     {
-        if ($group !== EnhancedEnum::DEFAULT_GROUP) {
+        if (strcasecmp($group, EnhancedEnum::DEFAULT_GROUP) !== 0) {
             return $group;
         }
 
@@ -123,7 +148,7 @@ class EnumI18n
 
         $messages = $this->load($langset, $group);
 
-        if (count($this->messages) >= self::MAX_SNAPSHOTS) {
+        if (count($this->messages) >= $this->maxSnapshots) {
             unset($this->messages[array_key_first($this->messages)]);
         }
 

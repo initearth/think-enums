@@ -197,6 +197,11 @@ export function docsSearchIndexPlugin() {
       ? createPayloads()
       : { payload, manifestPayload }
   )
+  const invalidateOnMarkdown = (file) => {
+    if (!/\.md$/i.test(String(file))) return
+    payload = ''
+    manifestPayload = ''
+  }
 
   return {
     name: 'docs-search-index',
@@ -204,6 +209,9 @@ export function docsSearchIndexPlugin() {
       isSsrBuild = Boolean(config.build?.ssr)
     },
     configureServer(server) {
+      server.watcher.on('add', invalidateOnMarkdown)
+      server.watcher.on('change', invalidateOnMarkdown)
+      server.watcher.on('unlink', invalidateOnMarkdown)
       server.middlewares.use((req, res, next) => {
         const requestPath = String(req.url || '').split('?')[0]
         const isIndex = requestPath.endsWith('/search-index.json')

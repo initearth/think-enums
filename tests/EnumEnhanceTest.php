@@ -144,6 +144,15 @@ final class EnumEnhanceTest extends TestCase
         self::assertTrue(\Initearth\ThinkEnums\enums\HttpStatusCode::hasValue(404));
     }
 
+    public function testFromValuesPreservesOrderAndReturnsEmptyList(): void
+    {
+        self::assertSame([], TestIntEnum::fromValues([]));
+        self::assertSame(
+            [TestIntEnum::SUBSCRIBER, TestIntEnum::ADMIN, TestIntEnum::MODERATOR],
+            TestIntEnum::fromValues([2, 0, 1]),
+        );
+    }
+
     public function testFromValuesAggregatesErrors(): void
     {
         $this->expectException(\ValueError::class);
@@ -184,6 +193,28 @@ final class EnumEnhanceTest extends TestCase
     public function testOptionsSkipsAmbiguousValuesLikeMap(): void
     {
         self::assertSame([], DuplicateValueEnum::options($this->i18n()));
+    }
+
+    public function testStrictExportsRejectAmbiguousValues(): void
+    {
+        try {
+            DuplicateValueEnum::mapStrict();
+            self::fail('Expected DuplicateValueException from mapStrict()');
+        } catch (DuplicateValueException) {
+        }
+
+        try {
+            DuplicateValueEnum::optionsStrict($this->i18n());
+            self::fail('Expected DuplicateValueException from optionsStrict()');
+        } catch (DuplicateValueException) {
+        }
+
+        self::assertSame([0 => TestIntEnum::ADMIN, 1 => TestIntEnum::MODERATOR, 2 => TestIntEnum::SUBSCRIBER], TestIntEnum::mapStrict());
+        self::assertSame([
+            ['label' => '管理员', 'value' => 0],
+            ['label' => '主持人', 'value' => 1],
+            ['label' => '订阅用户', 'value' => 2],
+        ], TestIntEnum::optionsStrict($this->i18n()));
     }
 
     public function testValueKeyDistinguishesIntAndString(): void
@@ -247,6 +278,7 @@ final class EnumEnhanceTest extends TestCase
         self::assertSame('team', CustomGroupEnum::defaultGroup());
         self::assertSame('团队负责人', CustomGroupEnum::OWNER->label($i18n));
         self::assertSame('团队负责人', $i18n->label(CustomGroupEnum::OWNER));
+        self::assertSame('团队负责人', CustomGroupEnum::OWNER->label($i18n, 'ENUMS'));
         self::assertSame('group:team', CustomGroupEnum::MEMBER->label($i18n));
         self::assertSame([['label' => '团队负责人', 'value' => 1], ['label' => 'group:team', 'value' => 2]], CustomGroupEnum::options($i18n));
     }
@@ -281,7 +313,7 @@ final class EnumEnhanceTest extends TestCase
 
     public function testTraitWorksWithoutInterface(): void
     {
-        self::assertFalse(FreeEnum::ONE instanceof EnhancedEnum);
+        self::assertFalse($this->implementsInterface(FreeEnum::class, EnhancedEnum::class));
         self::assertSame([1, 2], FreeEnum::values());
         self::assertSame('One', FreeEnum::ONE->label($this->i18n()));
     }
@@ -297,5 +329,10 @@ final class EnumEnhanceTest extends TestCase
         self::assertNull(TestIntEnum::tryFromName('missing'));
         self::assertNull(TestIntEnum::tryFromValue(99));
         self::assertNull(TestIntEnum::tryGuess(99));
+    }
+
+    private function implementsInterface(string $class, string $interface): bool
+    {
+        return in_array($interface, class_implements($class) ?: [], true);
     }
 }

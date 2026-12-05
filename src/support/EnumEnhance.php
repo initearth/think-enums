@@ -290,6 +290,20 @@ trait EnumEnhance
     }
 
     /**
+     * map() 的严格版本：存在重复 backing value 时抛异常，而不是静默跳过。
+     *
+     * @return array<int|string, static>
+     *
+     * @throws DuplicateValueException
+     */
+    public static function mapStrict(): array
+    {
+        self::assertUniqueValues();
+
+        return self::map();
+    }
+
+    /**
      * 按带类型的值键建立 case 映射，数字字符串不会被转为整数键。
      *
      * 键格式与 valueKey() 一致（'i:1' 或 's:1'）；歧义值会被跳过。
@@ -367,6 +381,20 @@ trait EnumEnhance
     }
 
     /**
+     * options() 的严格版本：存在重复 backing value 时抛异常，而不是静默跳过。
+     *
+     * @return list<array{label: string, value: int|string}>
+     *
+     * @throws DuplicateValueException
+     */
+    public static function optionsStrict(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
+        self::assertUniqueValues();
+
+        return self::options($i18n, $group);
+    }
+
+    /**
      * 注意：PHP 数组会把纯数字字符串键转成整数，键类型可能与 $case->value 不同。
      *
      * 需要保留值类型时改用 toSelectArrayByValueKey()。
@@ -436,7 +464,7 @@ trait EnumEnhance
 
     private static function normalizeGroup(string $group): string
     {
-        return $group === EnhancedEnum::DEFAULT_GROUP ? static::defaultGroup() : $group;
+        return strcasecmp($group, EnhancedEnum::DEFAULT_GROUP) === 0 ? static::defaultGroup() : $group;
     }
 
     /**

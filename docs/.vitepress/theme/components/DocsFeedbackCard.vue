@@ -21,6 +21,7 @@ const emit = defineEmits(['select'])
           class="layui-btn layui-btn-sm"
           :class="feedback === 'yes' ? 'layui-btn-normal' : 'layui-btn-primary'"
           type="button"
+          aria-label="有帮助"
           :aria-pressed="feedback === 'yes'"
           @click="emit('select', 'yes')"
         >
@@ -30,6 +31,7 @@ const emit = defineEmits(['select'])
           class="layui-btn layui-btn-sm"
           :class="feedback === 'no' ? 'layui-btn-normal' : 'layui-btn-primary'"
           type="button"
+          aria-label="需改进"
           :aria-pressed="feedback === 'no'"
           @click="emit('select', 'no')"
         >

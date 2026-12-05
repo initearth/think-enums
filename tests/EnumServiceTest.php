@@ -68,6 +68,24 @@ final class EnumServiceTest extends TestCase
         }
     }
 
+    public function testUsesFrameworkLangPathAfterSetAppPathWithoutTrailingSeparator(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+        $app->setAppPath(dirname(__DIR__) . '/custom-app');
+
+        try {
+            (new EnumService($app))->register();
+
+            self::assertSame(
+                dirname(__DIR__) . '/custom-app' . DIRECTORY_SEPARATOR . 'lang',
+                $this->langPath($app->make(EnumI18n::class)),
+            );
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
     public function testLangPathConfigOverridesDefault(): void
     {
         $previous = Container::getInstance();

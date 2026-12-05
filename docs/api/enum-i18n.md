@@ -1,3 +1,7 @@
+---
+description: EnumI18n 构造函数、描述解析顺序、缓存配置与门面用法。
+---
+
 # EnumI18n
 
 `Initearth\ThinkEnums\i18n\EnumI18n` 负责按当前语言集解析 case 描述。
@@ -5,13 +9,16 @@
 ## 构造函数
 
 ```php
-public function __construct(Lang $lang, string $langPath);
+public function __construct(Lang $lang, string $langPath, int $maxEntries = 256, int $maxSnapshots = 32, string $missingLabelMode = 'fallback');
 ```
 
-两个参数在构造函数中提升为 `private readonly` 属性：
+参数在构造函数中提升为 `private readonly` 属性：
 
 - `$lang`：ThinkPHP 的 `think\Lang` 实例
 - `$langPath`：语言文件根目录，服务默认绑定为 `<应用目录>/lang`（可通过 `lang.lang_path` 或顶层 `lang_path` 配置覆盖）
+- `$maxEntries`：描述缓存上限，默认 `256`
+- `$maxSnapshots`：语言快照上限，默认 `32`
+- `$missingLabelMode`：`fallback`（默认）按 case 名格式化兜底；`strict` 在缺少语言包文案与内置文案时抛 `RuntimeException`
 
 ## 方法
 
@@ -24,7 +31,7 @@ public function __construct(Lang $lang, string $langPath);
 
 1. 当前语言集与分组的语言文件
 2. case 所属枚举的 `defaultMessages()`
-3. 格式化后的 case 名，例如 `NOT_FOUND` → `Not Found`
+3. 格式化后的 case 名，例如 `NOT_FOUND` → `Not Found`；使用 `mb_convert_case(..., MB_CASE_TITLE, 'UTF-8')`，支持非 ASCII case 名如 `CAFÉ` → `Café`
 
 语言文件结构：
 

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
+use Initearth\ThinkEnums\tests\fixtures\UnicodeNameEnum;
 use PHPUnit\Framework\TestCase;
 use think\Container;
 use think\Lang;
@@ -80,6 +82,14 @@ final class EnumI18nTest extends TestCase
 
         self::assertSame('custom', $i18n->label(DefaultMessageEnum::GROUP, 'CUSTOM'));
         self::assertSame('custom', $i18n->label(DefaultMessageEnum::GROUP, 'custom'));
+    }
+
+    public function testDefaultGroupIsCaseInsensitive(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('团队负责人', $i18n->label(CustomGroupEnum::OWNER, 'enums'));
+        self::assertSame('团队负责人', $i18n->label(CustomGroupEnum::OWNER, 'ENUMS'));
     }
 
     public function testRejectsUnsafeGroupPath(): void
@@ -194,7 +204,7 @@ final class EnumI18nTest extends TestCase
     {
         $lang = $this->lang();
         $i18n = $this->i18n();
-        $max = (new \ReflectionClassConstant(EnumI18n::class, 'MAX_SNAPSHOTS'))->getValue();
+        $max = (new \ReflectionClassConstant(EnumI18n::class, 'DEFAULT_MAX_SNAPSHOTS'))->getValue();
 
         try {
             for ($i = 0; $i < $max + 8; $i++) {
@@ -213,7 +223,7 @@ final class EnumI18nTest extends TestCase
     {
         $lang = $this->lang();
         $i18n = $this->i18n();
-        $max = (new \ReflectionClassConstant(EnumI18n::class, 'MAX_SNAPSHOTS'))->getValue();
+        $max = (new \ReflectionClassConstant(EnumI18n::class, 'DEFAULT_MAX_SNAPSHOTS'))->getValue();
         $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
 
         try {
@@ -237,5 +247,47 @@ final class EnumI18nTest extends TestCase
         } finally {
             $lang->setLangSet('zh-cn');
         }
+    }
+
+    public function testConfigurableCacheLimitsAreUsed(): void
+    {
+        $i18n = new EnumI18n($this->lang(), __DIR__ . '/lang', 2, 2);
+
+        $i18n->label(TestIntEnum::ADMIN);
+        $i18n->label(TestIntEnum::MODERATOR);
+        $i18n->label(TestIntEnum::SUBSCRIBER);
+
+        self::assertCount(2, (new \ReflectionProperty(EnumI18n::class, 'cache'))->getValue($i18n));
+    }
+
+    public function testStrictMissingLabelModeThrows(): void
+    {
+        $i18n = new EnumI18n($this->lang(), __DIR__ . '/lang', missingLabelMode: 'strict');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Missing label for');
+        $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND);
+    }
+
+    public function testRejectsInvalidConstructorOptions(): void
+    {
+        try {
+            new EnumI18n($this->lang(), __DIR__ . '/lang', 0);
+            self::fail('Expected InvalidArgumentException for non-positive cache limit');
+        } catch (\InvalidArgumentException) {
+        }
+
+        try {
+            new EnumI18n($this->lang(), __DIR__ . '/lang', missingLabelMode: 'unknown');
+            self::fail('Expected InvalidArgumentException for unknown missing label mode');
+        } catch (\InvalidArgumentException) {
+        }
+
+        self::assertSame('管理员', $this->i18n()->label(TestIntEnum::ADMIN));
+    }
+
+    public function testFormatsNonAsciiCaseNameWithMultibyteTitleCase(): void
+    {
+        self::assertSame('Café', $this->i18n()->label(UnicodeNameEnum::CAFÉ));
     }
 }

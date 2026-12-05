@@ -1,5 +1,6 @@
 ---
 layout: home
+description: PHP 枚举增强与多语言描述工具，面向 ThinkPHP 8 的语义解析、比较、导出与缓存方案。
 
 hero:
   name: think-enums

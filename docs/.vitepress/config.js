@@ -14,7 +14,8 @@ const PKG_DESC = 'PHP 枚举增强工具，内置 ThinkPHP 8 多语言适配'
 const rawBase = process.env.VITEPRESS_BASE || `/${REPO}/`
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
 const assetBase = base
-const siteUrl = 'https://initearth.github.io/think-enums/'
+const rawSiteUrl = process.env.VITEPRESS_SITE_URL || 'https://initearth.github.io/think-enums/'
+const siteUrl = rawSiteUrl.endsWith('/') ? rawSiteUrl : `${rawSiteUrl}/`
 const repoUrl = `https://github.com/${OWNER}/${REPO}`
 
 export default {
