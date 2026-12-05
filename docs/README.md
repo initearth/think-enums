@@ -54,7 +54,7 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 
 - `Layout.vue` 自行组织顶栏、页签栏、左侧菜单和内容卡片，不再依赖 VitePress 默认三栏布局或右侧大纲。
 - 顶栏左侧提供菜单折叠、文档首页和刷新入口；右侧提供搜索（`Ctrl+K` / `/`）、亮/暗模式、主题设置、GitHub 外链、更多面板和移动端目录抽屉。设置面板提供 8 组与 MyTSA 一致的配色，选择结果写入 `localStorage`，刷新后保留。
-- 文档正文保留细线表格、圆角代码块与一键复制、Note / Tip / Warning / Danger 提示块、阅读反馈和卡片式上一篇/下一篇；本页大纲改为正文卡片内的横向链接。
+- 文档正文保留细线表格、圆角代码块与一键复制、Note / Tip / Warning / Danger 提示块、独立的阅读反馈卡片与卡片式上一篇/下一篇导航；本页大纲改为正文卡片内的横向链接。
 - `Home.vue` 是后台工作台风格的首页内容：项目概览、快速安装、核心能力和文档导航，数据来自 `docs/index.md` 的 frontmatter。首页不再使用独立的 Hero 页面。
 - `custom.css` 的变量与参考项目的 `theme/admin/css/variables.css` 对齐，负责面板尺寸、迷你侧栏、页签/卡片样式、工作台首页和 VitePress 正文桥接。
 

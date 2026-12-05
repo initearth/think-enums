@@ -1257,10 +1257,10 @@ watch(
 
               <div
                 v-if="!isHome"
-                class="layui-card docs-action-card"
+                class="layui-card docs-feedback-card"
               >
                 <div class="layui-card-header">
-                  反馈与导航
+                  阅读反馈
                 </div>
                 <div class="layui-card-body">
                   <div class="docs-feedback">
@@ -1284,6 +1284,17 @@ watch(
                       👎 需改进
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <div
+                v-if="!isHome && (prevItem || nextItem)"
+                class="layui-card docs-nav-card"
+              >
+                <div class="layui-card-header">
+                  页面导航
+                </div>
+                <div class="layui-card-body">
                   <div class="docs-pager">
                     <a
                       v-if="prevItem"
