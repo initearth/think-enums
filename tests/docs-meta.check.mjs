@@ -23,7 +23,7 @@ function markdownFiles(directory, files = []) {
 test('every docs page declares a non-empty description', () => {
   const missing = []
   for (const file of markdownFiles(root)) {
-    const content = readFileSync(file, 'utf8')
+    const content = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
     const end = content.startsWith('---\n') ? content.indexOf('\n---', 4) : -1
     const frontmatter = end === -1 ? '' : content.slice(4, end)
     if (/^description:\s*\S.*$/m.test(frontmatter)) continue

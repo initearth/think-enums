@@ -85,3 +85,19 @@ test('fails on stale and expired allowlist entries', () => {
   const expired = evaluateAudit(makeReport(), allowlist, new Date('2027-03-06T00:00:00.000Z'))
   assert.ok(expired.errors.some((message) => message.includes('到期')))
 })
+
+test('fails on future or inconsistent review dates', () => {
+  const future = evaluateAudit(
+    makeReport(),
+    { version: 1, entries: [{ ...known, reviewedAt: '2026-12-06' }] },
+    now,
+  )
+  assert.ok(future.errors.some((message) => message.includes('未来日期')))
+
+  const inconsistent = evaluateAudit(
+    makeReport(),
+    { version: 1, entries: [{ ...known, expiresAt: '2026-12-01' }] },
+    now,
+  )
+  assert.ok(inconsistent.errors.some((message) => message.includes('晚于 expiresAt')))
+})

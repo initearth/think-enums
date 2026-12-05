@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { useDocsLinks } from './composables/useDocsLinks.js'
 
 const props = defineProps({
   frontmatter: {
@@ -22,6 +23,8 @@ const features = computed(() => props.frontmatter.features ?? [])
 const install = computed(() => props.frontmatter.install ?? {})
 const status = computed(() => props.frontmatter.status ?? [])
 const logoSource = computed(() => props.logo || '/logo.svg')
+const site = computed(() => ({ base: props.base }))
+const { isExternal, withBase } = useDocsLinks(site)
 
 const featureIcons = ['layui-icon-engine', 'layui-icon-auz', 'layui-icon-set', 'layui-icon-util']
 
@@ -32,18 +35,12 @@ const quickLinks = [
   { title: 'API 参考', detail: 'EnumEnhance 与 EnumI18n 方法速查', link: '/api/', icon: 'layui-icon-read' },
 ]
 
-function isExternal(link = '') {
-  return /^(https?:)?\/\//.test(link)
-}
-
-function withBase(path = '') {
-  const base = props.base
-  if (path.startsWith(base)) return path
-  return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
-}
-
 function href(link = '') {
-  return isExternal(link) ? link : withBase(link)
+  return withBase(link)
+}
+
+function externalRel(link = '') {
+  return isExternal(link) ? 'noopener noreferrer' : undefined
 }
 
 function featureIcon(index) {
@@ -86,7 +83,7 @@ function featureIcon(index) {
                 :key="action.text"
                 :href="href(action.link)"
                 :target="isExternal(action.link) ? '_blank' : undefined"
-                :rel="isExternal(action.link) ? 'noreferrer' : undefined"
+                :rel="externalRel(action.link)"
                 class="layui-btn layui-btn-sm"
                 :class="action.theme === 'alt' ? 'layui-btn-primary' : 'layui-btn-normal'"
               >
@@ -149,7 +146,7 @@ function featureIcon(index) {
               class="docs-feature-item"
               :href="href(feature.link ?? '/guide/')"
               :target="isExternal(feature.link ?? '/guide/') ? '_blank' : undefined"
-              :rel="isExternal(feature.link ?? '/guide/') ? 'noreferrer' : undefined"
+              :rel="externalRel(feature.link ?? '/guide/')"
             >
               <i
                 class="layui-icon"

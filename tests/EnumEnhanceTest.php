@@ -83,6 +83,17 @@ final class EnumEnhanceTest extends TestCase
         TestIntEnum::resolve(0, ResolveMode::NAME);
     }
 
+    public function testResolveNameRejectsUnknownString(): void
+    {
+        $this->expectException(\ValueError::class);
+        TestIntEnum::resolve('missing', ResolveMode::NAME);
+    }
+
+    public function testGuessResolvesNumericStringBackingValue(): void
+    {
+        self::assertSame(NumericStringEnum::ONE, NumericStringEnum::guess('1'));
+    }
+
     public function testDuplicateValueIsAmbiguous(): void
     {
         self::assertTrue(DuplicateValueEnum::hasAmbiguousValue(1));

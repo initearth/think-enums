@@ -3,12 +3,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/sync-changelog.php';
+require_once __DIR__ . '/validate-version.php';
 
 function changelogPromoteUnreleased(string $root, string $version, string $date): void
 {
-    if (preg_match('/\A\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\z/', $version) !== 1) {
-        throw new InvalidArgumentException(sprintf('无效版本号：%s', $version));
-    }
+    changelogAssertVersion($version);
     if (preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $date) !== 1) {
         throw new InvalidArgumentException(sprintf('无效日期：%s', $date));
     }

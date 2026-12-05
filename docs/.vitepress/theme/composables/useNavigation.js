@@ -1,4 +1,10 @@
 import { computed, ref } from 'vue'
+import {
+  isActive as isActiveLink,
+  isGroupExpanded as isGroupExpandedWith,
+  isSubgroupExpanded as isSubgroupExpandedWith,
+  sideIcon,
+} from '../utils/sidebar.js'
 
 export function collectLinks(source, target = []) {
   if (Array.isArray(source)) {
@@ -10,15 +16,6 @@ export function collectLinks(source, target = []) {
     Object.values(source).forEach((list) => collectLinks(list, target))
   }
   return target
-}
-
-const sideGroupIcons = ['layui-icon-home', 'layui-icon-component', 'layui-icon-util', 'layui-icon-app']
-const sideIconMap = {
-  开始使用: 'layui-icon-home',
-  核心能力: 'layui-icon-component',
-  API: 'layui-icon-util',
-  帮助与资源: 'layui-icon-app',
-  项目信息: 'layui-icon-read',
 }
 
 export function useNavigation({ site, page, scheduleFrame }) {
@@ -87,9 +84,11 @@ export function useNavigation({ site, page, scheduleFrame }) {
       } else {
         const target = sidebarReturnFocus
         sidebarReturnFocus = null
-        if (target && typeof target.focus === 'function' && document.contains(target)) {
-          target.focus()
-        }
+        scheduleFrame(() => {
+          if (target && typeof target.focus === 'function' && document.contains(target)) {
+            target.focus()
+          }
+        })
       }
     }
 
@@ -99,21 +98,16 @@ export function useNavigation({ site, page, scheduleFrame }) {
     }, 280)
   }
 
-  function sideIcon(text, index = 0) {
-    return sideIconMap[text] ?? sideGroupIcons[index % sideGroupIcons.length]
-  }
-
   function isGroupExpanded(group) {
-    return Boolean(group.items?.length) && expandedGroups.value[group.text] !== false
+    return isGroupExpandedWith(group, expandedGroups.value)
   }
 
   function isSubgroupExpanded(group, item) {
-    return Boolean(item.items?.length) && expandedGroups.value[`${group.text}/${item.text}`] !== false
+    return isSubgroupExpandedWith(group, item, expandedGroups.value)
   }
 
   function isActive(link = '') {
-    const path = currentPath.value
-    return path === link || (link !== '/' && path.startsWith(`${link}/`))
+    return isActiveLink(link, currentPath.value)
   }
 
   function onSideGroupClick(event, item, parent = null) {

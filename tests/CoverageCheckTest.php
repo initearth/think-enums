@@ -67,6 +67,27 @@ final class CoverageCheckTest extends TestCase
         );
     }
 
+    public function testItAcceptsBareNumericThreshold(): void
+    {
+        self::assertSame(
+            ['statements' => 85.0, 'methods' => 70.0, 'conditionals' => 50.0],
+            \coverageParseThresholdArguments(['85'])
+        );
+    }
+
+    public function testItRejectsUnknownAndOutOfRangeThresholdArguments(): void
+    {
+        try {
+            \coverageParseThresholdArguments(['--bogus=1']);
+            self::fail('Expected InvalidArgumentException for unknown argument');
+        } catch (\InvalidArgumentException) {
+        }
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('必须在 0 到 100 之间');
+        \coverageParseThresholdArguments(['--methods=101']);
+    }
+
     private static function xml(
         int $statements,
         int $coveredStatements,

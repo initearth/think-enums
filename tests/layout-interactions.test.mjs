@@ -199,7 +199,14 @@ test('useSearch opens a layui layer and closes it from result selection', async 
   })
   win.fetch = async () => ({
     ok: true,
-    json: async () => [{ text: 'API', link: '/api/', summary: 'api summary' }],
+    json: async () => [
+      { text: 'API', link: '/api/', summary: 'api summary' },
+      ...Array.from({ length: 11 }, (_, index) => ({
+        text: `其他页面 ${index}`,
+        link: `/other-${index}`,
+        summary: 'other summary',
+      })),
+    ],
   })
   const search = useSearch({
     withBase: (path) => path,
@@ -230,9 +237,12 @@ test('useSearch opens a layui layer and closes it from result selection', async 
   await new Promise((resolve) => setTimeout(resolve, 0))
   input.value = 'API'
   search.renderSearchResults('API', list, { input, status })
+  assert.equal(status.textContent, '找到 1 条结果')
+  search.renderSearchResults('不存在的页面', list, { input, status })
+  assert.equal(status.textContent, '没有找到匹配页面')
+  search.renderSearchResults('API', list, { input, status })
   const link = list.querySelector('a[data-link]')
   assert.ok(link)
-  assert.match(status.textContent, /1/)
 
   link.click()
   assert.deepEqual(closed, [7])

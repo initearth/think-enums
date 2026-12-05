@@ -84,7 +84,9 @@ export function useSearch({ withBase, externalAttrs, signal, scheduleFrame, isDi
 
     clearActive()
     if (status) {
-      status.textContent = searchStatusMessage('ready', searchItems.value.length, Boolean(normalized), items.length)
+      status.textContent = normalized
+        ? searchStatusMessage('ready', items.length, true)
+        : searchStatusMessage('ready', searchItems.value.length, false, items.length)
     }
     input?.setAttribute('aria-expanded', String(items.length > 0))
     return items.length

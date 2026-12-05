@@ -36,6 +36,8 @@ description: think-enums 各版本的变更记录与升级提示。
 - `EnumEnhance::mapStrict()` / `optionsStrict()`：遇到重复 backing value 时抛异常，作为静默跳过版本的严格替代。
 - `EnumI18n` 构造参数 `$maxEntries`、`$maxSnapshots` 与 `$missingLabelMode`，支持自定义缓存上限与严格缺文案模式。
 - npm 统一 `test` 入口、文档页面 description 元数据守卫与 SFC props 契约测试。
+- `tools/validate-version.php`：发布流程与 changelog 工具共用的版本号校验入口。
+- `theme/utils/sidebar.js`：侧栏图标、展开与高亮判断的共享纯函数。
 
 ### Changed
 
@@ -55,6 +57,8 @@ description: think-enums 各版本的变更记录与升级提示。
 - CI checkout 统一完整历史；发布流程先校验版本与质量门禁再打 tag；Dependabot PR 自动获得 `skip-changelog` 标签。
 - 文档站 `siteUrl` 支持 `VITEPRESS_SITE_URL` 覆盖；dev 模式搜索索引随 Markdown 变更失效；搜索状态显示实际总数。
 - PHPStan 不再排除 `tests/EnumEnhanceTest.php`；PHPUnit 对 deprecation / notice 失败。
+- 文档站 Node 要求提升到 `^20.19.0 || ^22.13.0 || >=24`，与 ESLint 10 / happy-dom 21 一致。
+- npm audit 白名单增加 `reviewedAt` 的时间合理性校验；首页链接改用共享 `useDocsLinks()`。
 
 ### Fixed
 
@@ -66,6 +70,11 @@ description: think-enums 各版本的变更记录与升级提示。
 - 修复 `Layout.vue` 未从导航 composable 解构 `expandedGroups` 导致侧栏分组无法折叠的问题。
 - 修正 README、examples 与维护文档中关于扩展依赖、语言目录、示例 case 和 CHANGELOG 维护方式的表述。
 - 发布工具拒绝重复版本；API 文档检查器正确处理转义引号前的偶数个反斜杠。
+- 移除 CI workflow 中重复的 `with:` 映射键；搜索状态在关键字模式下改为显示命中数，零匹配显示正确提示。
+- 移动端抽屉关闭时延迟恢复焦点，避免触发按钮仍处于 `inert` 而被忽略。
+- `EnumIndex::clear()` / `clearAll()` 同步清理 `defaultGroups` 缓存。
+- 文档元数据守卫兼容 CRLF；README 补全 `composer check` 步骤；搜索快捷键提示包含 `Cmd+K`。
+- 补充重复版本、`resolve(NAME)` 非法字符串、数字字符串 `guess()` 与覆盖率参数解析边界测试。
 
 ## [1.0.0] - 2026-12-04
 

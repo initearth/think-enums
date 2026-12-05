@@ -61,12 +61,12 @@ const emit = defineEmits(['toggle-sidebar', 'refresh', 'open-search', 'toggle-th
         <button
           class="docs-header-btn docs-search-trigger"
           type="button"
-          aria-label="搜索文档"
+          aria-label="搜索文档（Ctrl K、⌘ K 或 /）"
           @click="emit('open-search')"
         >
           <i class="layui-icon layui-icon-search" />
           <span>搜索文档</span>
-          <kbd>Ctrl K</kbd>
+          <kbd>Ctrl K / ⌘ K</kbd>
         </button>
       </li>
     </ul>

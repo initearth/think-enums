@@ -117,12 +117,13 @@ final class EnumIndex
      */
     public static function clear(string $class): void
     {
-        unset(self::$cache[$class]);
+        unset(self::$cache[$class], self::$defaultGroups[$class]);
     }
 
     public static function clearAll(): void
     {
         self::$cache = [];
+        self::$defaultGroups = [];
     }
 
     /**

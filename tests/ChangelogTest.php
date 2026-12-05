@@ -88,6 +88,41 @@ MD);
         }
     }
 
+    public function testRejectsAlreadyReleasedVersion(): void
+    {
+        $root = self::createRoot(<<<'MD'
+# Changelog
+
+## [Unreleased]
+
+### Added
+
+- Item A
+
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- Previous release
+MD);
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('已包含版本 1.1.0');
+            \changelogPromoteUnreleased($root, '1.1.0', '2026-12-06');
+        } finally {
+            self::removeRoot($root);
+        }
+    }
+
+    public function testSharedVersionValidatorAllowsPrerelease(): void
+    {
+        \changelogAssertVersion('1.2.3-beta.1');
+
+        $this->expectException(\InvalidArgumentException::class);
+        \changelogAssertVersion('next');
+    }
+
     private static function createRoot(string $changelog): string
     {
         $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-enums-changelog-' . bin2hex(random_bytes(6));

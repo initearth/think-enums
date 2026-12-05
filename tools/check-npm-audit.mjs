@@ -133,6 +133,14 @@ export function evaluateAudit(report, allowlist, now = new Date()) {
     }
     if (typeof entry.reviewedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.reviewedAt)) {
       errors.push(`${entry.id} 缺少有效的 reviewedAt`)
+    } else if (entry.reviewedAt > today) {
+      errors.push(`${entry.id} 的 reviewedAt ${entry.reviewedAt} 是未来日期`)
+    } else if (
+      typeof entry.expiresAt === 'string'
+      && /^\d{4}-\d{2}-\d{2}$/.test(entry.expiresAt)
+      && entry.reviewedAt > entry.expiresAt
+    ) {
+      errors.push(`${entry.id} 的 reviewedAt 晚于 expiresAt ${entry.expiresAt}`)
     }
     if (advisory.fixAvailable !== false) {
       errors.push(`${entry.id} 已有可用修复，请升级依赖并移除白名单条目`)
