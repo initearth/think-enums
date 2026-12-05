@@ -9,8 +9,9 @@ import {
   THEME_STORAGE_KEY,
 } from '../docs/.vitepress/theme/color-schemes.js'
 import { useTheme } from '../docs/.vitepress/theme/composables/useTheme.js'
-import { useOverlayLayer } from '../docs/.vitepress/theme/composables/useOverlayLayer.js'
+import { closeActiveLayer, useOverlayLayer } from '../docs/.vitepress/theme/composables/useOverlayLayer.js'
 import { useSearch } from '../docs/.vitepress/theme/composables/useSearch.js'
+import { useSettings } from '../docs/.vitepress/theme/composables/useSettings.js'
 import { useNavigation } from '../docs/.vitepress/theme/composables/useNavigation.js'
 import { useCopyCode } from '../docs/.vitepress/theme/composables/useCopyCode.js'
 import { useToc } from '../docs/.vitepress/theme/composables/useToc.js'
@@ -29,6 +30,7 @@ function setupDom(html = '') {
 }
 
 afterEach(() => {
+  closeActiveLayer()
   globalThis.window = undefined
   globalThis.document = undefined
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: undefined })
@@ -177,4 +179,129 @@ test('useToc tracks the nearest heading in the scroll container', () => {
 
   assert.equal(toc.activeHeading.value, 'section-b')
   toc.disposeToc()
+})
+
+test('useSearch opens a layui layer and closes it from result selection', async () => {
+  const win = setupDom('<button id="trigger">search</button>')
+  const trigger = win.document.getElementById('trigger')
+  trigger.focus()
+  const opened = []
+  const closed = []
+  const layuiApi = {
+    layer: {
+      open: (options) => { opened.push(options) },
+      close: (index) => { closed.push(index) },
+    },
+  }
+  const overlay = useOverlayLayer({
+    signal: new AbortController().signal,
+    scheduleFrame: (callback) => callback(),
+  })
+  win.fetch = async () => ({
+    ok: true,
+    json: async () => [{ text: 'API', link: '/api/', summary: 'api summary' }],
+  })
+  const search = useSearch({
+    withBase: (path) => path,
+    externalAttrs: () => '',
+    signal: new AbortController().signal,
+    scheduleFrame: (callback) => callback(),
+    isDisposed: () => false,
+    overlay,
+  })
+
+  search.openSearch(layuiApi)
+  assert.equal(opened.length, 1)
+  assert.equal(opened[0].type, 1)
+  assert.deepEqual(opened[0].area, ['640px', 'auto'])
+
+  const layero = win.document.createElement('div')
+  layero.innerHTML = opened[0].content
+  win.document.body.appendChild(layero)
+  opened[0].success(layero, 7)
+  assert.equal(overlay.hasActiveLayer(), true)
+
+  const input = layero.querySelector('#docs-search-input')
+  const list = layero.querySelector('#docs-search-results')
+  const status = layero.querySelector('#docs-search-status')
+  assert.equal(win.document.activeElement, input)
+
+  await search.loadSearchItems()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  input.value = 'API'
+  search.renderSearchResults('API', list, { input, status })
+  const link = list.querySelector('a[data-link]')
+  assert.ok(link)
+  assert.match(status.textContent, /1/)
+
+  link.click()
+  assert.deepEqual(closed, [7])
+  assert.equal(overlay.hasActiveLayer(), false)
+  assert.equal(win.document.activeElement, trigger)
+  opened[0].end()
+})
+
+test('useSettings opens a layui layer and applies theme choices', () => {
+  const win = setupDom('<button id="trigger">settings</button>')
+  const trigger = win.document.getElementById('trigger')
+  trigger.focus()
+  const opened = []
+  const closed = []
+  const layuiApi = {
+    layer: {
+      open: (options) => { opened.push(options) },
+      close: (index) => { closed.push(index) },
+    },
+  }
+  const overlay = useOverlayLayer({
+    signal: new AbortController().signal,
+    scheduleFrame: (callback) => callback(),
+  })
+  const theme = {
+    dark: { value: false },
+    activeColor: { value: 'blue' },
+    toggleTheme() { this.dark.value = !this.dark.value },
+    applyColor(color) { this.activeColor.value = color },
+    isLightColor: () => false,
+  }
+  const messages = []
+  const settings = useSettings({
+    signal: new AbortController().signal,
+    overlay,
+    theme,
+    toast: (message) => { messages.push(message) },
+  })
+
+  settings.openSettings(layuiApi)
+  assert.equal(opened.length, 1)
+  assert.equal(opened[0].closeBtn, 0)
+  assert.equal(opened[0].offset, 'rt')
+  assert.equal(opened[0].anim, 'slideLeft')
+
+  const layero = win.document.createElement('div')
+  layero.innerHTML = opened[0].content
+  win.document.body.appendChild(layero)
+  opened[0].success(layero, 9)
+  assert.equal(overlay.hasActiveLayer(), true)
+
+  const buttons = [...layero.querySelectorAll('button')]
+  assert.equal(win.document.activeElement, buttons[0])
+  buttons[buttons.length - 1].focus()
+  win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  assert.equal(win.document.activeElement, buttons[0])
+
+  const dark = layero.querySelector('[data-mode="dark"]')
+  dark.click()
+  assert.equal(theme.dark.value, true)
+  assert.ok(dark.classList.contains('layui-this'))
+
+  const color = layero.querySelector('[data-color]')
+  color.click()
+  assert.equal(theme.activeColor.value, color.dataset.color)
+  assert.deepEqual(messages, ['已切换配色'])
+
+  opened[0].end()
+  assert.equal(overlay.hasActiveLayer(), false)
+  assert.equal(win.document.activeElement, trigger)
+  assert.deepEqual(closed, [])
 })

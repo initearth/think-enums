@@ -11,6 +11,7 @@
     "test:search-coverage": "node --test tests/search-index-coverage.check.mjs",
     "test:assets": "node --test tests/asset-budget.check.mjs",
     "check": "git diff --check && npm run lint && npm run test:docs && npm run docs:build && npm run test:anchors && npm run test:search-coverage && npm run test:assets",
+    "audit:dev": "node tools/check-npm-audit.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

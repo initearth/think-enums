@@ -32,6 +32,32 @@ test('search index stays under gzip budget', () => {
   assertBudget('search-index.json', gzipSize(file), 12 * KiB)
 })
 
+test('search index manifest stays under gzip and structure budget', () => {
+  const file = join(dist, 'search-index-manifest.json')
+  assert.ok(existsSync(file), `缺少构建产物：${file}`)
+  assertBudget('search-index-manifest.json', gzipSize(file), 12 * KiB)
+
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  assert.ok(manifest && typeof manifest === 'object', 'search-index-manifest.json 必须是对象')
+  assert.deepEqual(Object.keys(manifest).sort(), ['entries', 'skipped'])
+  assert.ok(Array.isArray(manifest.entries) && manifest.entries.length > 0)
+  assert.ok(manifest.entries.length <= 96, `manifest entries ${manifest.entries.length} 超过预算 96`)
+  assert.ok(Array.isArray(manifest.skipped) && manifest.skipped.length <= 16, `manifest skipped 超过预算 16`)
+
+  for (const entry of manifest.entries) {
+    assert.equal(typeof entry.text, 'string')
+    assert.equal(typeof entry.link, 'string')
+    assert.equal(typeof entry.summary, 'string')
+    assert.ok(entry.summary.length <= 420, `manifest 摘要过长：${entry.link}`)
+  }
+
+  for (const skipped of manifest.skipped) {
+    assert.equal(typeof skipped.link, 'string')
+    assert.equal(typeof skipped.reason, 'string')
+    assert.ok(skipped.reason.length <= 64, `manifest 跳过理由过长：${skipped.link}`)
+  }
+})
+
 test('JS assets stay under gzip budget', () => {
   const files = assetFiles('.js')
   assert.ok(files.length > 0, '未找到 JS 构建产物')

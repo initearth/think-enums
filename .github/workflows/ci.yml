@@ -176,6 +176,9 @@ jobs:
       - name: Audit production npm dependencies
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Audit development npm dependencies
+        run: npm run audit:dev
+
   docs:
     name: Docs / Lint & Build
     runs-on: ubuntu-latest
