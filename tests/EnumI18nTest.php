@@ -116,7 +116,7 @@ final class EnumI18nTest extends TestCase
         $i18n = new class ($this->lang(), __DIR__ . '/lang') extends EnumI18n {
             protected function load(string $langset, string $group): array
             {
-                return ['testintenum' => ['admin' => '自定义来源']];
+                return [TestIntEnum::class => ['ADMIN' => '自定义来源']];
             }
         };
 

@@ -52,6 +52,7 @@
 - PHPStan 不再排除 `tests/EnumEnhanceTest.php`；PHPUnit 对 deprecation / notice 失败。
 - 文档站 Node 要求提升到 `^20.19.0 || ^22.13.0 || >=24`，与 ESLint 10 / happy-dom 21 一致。
 - npm audit 白名单增加 `reviewedAt` 的时间合理性校验；首页链接改用共享 `useDocsLinks()`。
+- 文档 CI 覆盖 Node 20.19 / 22.13 / 24；发布流程在打 tag 前增加 `npm run check`。
 
 ### Fixed
 
@@ -68,6 +69,7 @@
 - `EnumIndex::clear()` / `clearAll()` 同步清理 `defaultGroups` 缓存。
 - 文档元数据守卫兼容 CRLF；README 补全 `composer check` 步骤；搜索快捷键提示包含 `Cmd+K`。
 - 补充重复版本、`resolve(NAME)` 非法字符串、数字字符串 `guess()` 与覆盖率参数解析边界测试。
+- 自定义 `load()` 返回的原始大小写键现在与语言文件一样被统一归一化，避免自定义翻译源静默失效。
 
 ## [1.0.0] - 2026-12-04
 

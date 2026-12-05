@@ -18,7 +18,7 @@ use think\Lang;
  *
  * 完整类名优先，短类名兜底；两者均大小写不敏感。
  *
- * 子类可覆盖 load() 接入其它翻译源，返回结构与语言文件一致。
+ * 子类可覆盖 load() 接入其它翻译源，返回结构与语言文件一致；归一化与合法性过滤由 EnumI18n 统一处理。
  */
 class EnumI18n
 {
@@ -146,7 +146,7 @@ class EnumI18n
             return $this->messages[$key] = $messages;
         }
 
-        $messages = $this->load($langset, $group);
+        $messages = self::normalizeMessages($this->load($langset, $group));
 
         if (count($this->messages) >= $this->maxSnapshots) {
             unset($this->messages[array_key_first($this->messages)]);
@@ -156,7 +156,7 @@ class EnumI18n
     }
 
     /**
-     * @return array<string, array<string, string>> 小写完整类名或短类名 => 小写 case 名 => 文案
+     * @return array<array-key, mixed> 原始结构：类名或短类名 => [case 名 => 文案]
      */
     protected function load(string $langset, string $group): array
     {
@@ -165,12 +165,18 @@ class EnumI18n
 
         $file = $this->langPath . DIRECTORY_SEPARATOR . $langset . DIRECTORY_SEPARATOR . $group . '.php';
         $data = is_file($file) ? require $file : [];
-        if (!is_array($data)) {
-            return [];
-        }
 
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * @param array<array-key, mixed> $messages
+     * @return array<string, array<string, string>> 小写完整类名或短类名 => 小写 case 名 => 文案
+     */
+    private static function normalizeMessages(array $messages): array
+    {
         $table = [];
-        foreach ($data as $class => $cases) {
+        foreach ($messages as $class => $cases) {
             if (!is_array($cases)) {
                 continue;
             }

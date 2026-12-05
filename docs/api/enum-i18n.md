@@ -57,6 +57,8 @@ protected function load(string $langset, string $group): array
 }
 ```
 
+返回值与语言文件保持一致即可；`EnumI18n` 会在 `load()` 之后统一做大小写归一化和合法性过滤，键名无需预先转小写。
+
 继承类需要绑定到 `EnumI18n::class` 键，才能被 `EnumService` 在 `HttpEnd` 自动清理。
 
 ## 静态门面

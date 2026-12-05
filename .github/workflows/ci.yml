@@ -195,9 +195,13 @@ jobs:
         run: npm run audit:dev
 
   docs:
-    name: Docs / Lint & Build
+    name: Docs / Lint & Build (${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['20.19.x', '22.13.x', '24']
 
     steps:
       - name: Checkout
@@ -213,7 +217,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
