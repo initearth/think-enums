@@ -45,6 +45,7 @@ title: 版本说明
 - 文档正文底部的阅读反馈与上一篇/下一篇导航拆分为独立卡片。
 - 文档主题 `Layout.vue` 拆分为 composables 与独立组件，只保留编排职责。
 - `custom.css` 按职责拆分为 `theme/styles/` 下的多个样式文件，由聚合入口保持原有顺序。
+- CI coverage job 在 Job Summary 输出非阻断的覆盖率校准建议，便于实测后更新阈值。
 
 ### Fixed
 

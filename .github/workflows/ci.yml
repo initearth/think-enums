@@ -101,6 +101,16 @@ jobs:
       - name: Check coverage threshold
         run: composer coverage:check
 
+      - name: Suggest coverage thresholds
+        if: always()
+        run: |
+          set -o pipefail
+          if [ -f build/coverage.xml ]; then
+            echo '## Coverage calibration' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Advisory only; coverage:check remains the gate.' >> "$GITHUB_STEP_SUMMARY"
+            composer coverage:calibrate | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4
