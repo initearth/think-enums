@@ -1,0 +1,6 @@
+{
+  "files.watcherExclude": {
+    "**/docs/.vitepress/dist/**": true,
+    "**/docs/.vitepress/cache/**": true
+  }
+}

@@ -7,7 +7,8 @@
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
     "test:docs": "node --test tests/*.test.mjs",
-    "check": "git diff --check && npm run lint && npm run test:docs && npm run docs:build",
+    "test:anchors": "node --test tests/search-anchors.check.mjs",
+    "check": "git diff --check && npm run lint && npm run test:docs && npm run docs:build && npm run test:anchors",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },

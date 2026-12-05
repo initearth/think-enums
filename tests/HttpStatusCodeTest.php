@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
-use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use PHPUnit\Framework\TestCase;
 use think\Container;
 

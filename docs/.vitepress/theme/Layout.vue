@@ -12,7 +12,18 @@ function closeActiveLayer() {
 
 <script setup>
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { colorSchemes, resolveColorScheme, getThemeVars, resolveThemeMode, themeMetaColors } from './color-schemes.js'
+import {
+  colorSchemes,
+  resolveColorScheme,
+  getThemeVars,
+  resolveThemeMode,
+  themeMetaColors,
+  THEME_STORAGE_KEY,
+  COLOR_STORAGE_KEY,
+  LEGACY_THEME_STORAGE_KEY,
+  LEGACY_COLOR_STORAGE_KEY,
+} from './color-schemes.js'
+import { escapeHtml, highlightHtml, rankSearchItems } from './search-utils.js'
 import Home from './Home.vue'
 
 // 直接从 app provides 读取 VitePress 数据，避免 Windows 盘符大小写导致
@@ -60,6 +71,7 @@ let layuiLoadTimer = null
 let toastTimer = null
 let themeQuery = null
 let mobileQuery = null
+let sidebarReturnFocus = null
 const syncSidebarForViewport = () => {
   if (mobileQuery?.matches) sideCollapsed.value = true
 }
@@ -97,6 +109,27 @@ function safeSet(key, value) {
   }
 }
 
+function safeRemove(key) {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // localStorage 不可用时静默降级。
+  }
+}
+
+function readPreference(key, legacyKey, fallback = '') {
+  const current = safeGet(key, '')
+  const legacy = safeGet(legacyKey, '')
+  if (legacy) {
+    safeRemove(legacyKey)
+    if (!current) {
+      safeSet(key, legacy)
+      return legacy
+    }
+  }
+  return current || fallback
+}
+
 function isLightColor(hex = '') {
   const value = hex.replace('#', '')
   const r = parseInt(value.slice(0, 2), 16)
@@ -111,7 +144,7 @@ function applyColor(id, persist = true) {
   Object.entries(getThemeVars(scheme, dark.value)).forEach(([name, value]) => {
     document.documentElement.style.setProperty(name, value)
   })
-  if (persist) safeSet('docs-color', activeColor.value)
+  if (persist) safeSet(COLOR_STORAGE_KEY, activeColor.value)
 }
 
 function applyTheme(value) {
@@ -123,19 +156,19 @@ function applyTheme(value) {
 }
 
 function initTheme() {
-  activeColor.value = resolveColorScheme(safeGet('docs-color', 'default')).id
+  activeColor.value = resolveColorScheme(readPreference(COLOR_STORAGE_KEY, LEGACY_COLOR_STORAGE_KEY, 'default')).id
   const prefersDark = themeQuery?.matches ?? false
-  applyTheme(resolveThemeMode(safeGet('docs-theme'), prefersDark) === 'dark')
+  applyTheme(resolveThemeMode(readPreference(THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY), prefersDark) === 'dark')
 }
 
 function syncSystemTheme(event) {
-  if (safeGet('docs-theme')) return
+  if (readPreference(THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY)) return
   applyTheme(event.matches)
 }
 
 function toggleTheme() {
   applyTheme(!dark.value)
-  safeSet('docs-theme', dark.value ? 'dark' : 'light')
+  safeSet(THEME_STORAGE_KEY, dark.value ? 'dark' : 'light')
 }
 
 const currentPath = computed(() => {
@@ -201,10 +234,27 @@ function isActive(link = '') {
   return path === link || (link !== '/' && path.startsWith(`${link}/`))
 }
 
-function toggleSidebar() {
+function toggleSidebar(event = null) {
   if (isSideToggling.value) return
   isSideToggling.value = true
-  sideCollapsed.value = !sideCollapsed.value
+  const opening = sideCollapsed.value
+  sideCollapsed.value = !opening
+
+  if (mobileQuery?.matches) {
+    if (opening) {
+      sidebarReturnFocus = event?.currentTarget ?? document.activeElement
+      scheduleFrame(() => {
+        document.querySelector('#side a, #side button')?.focus()
+      })
+    } else {
+      const target = sidebarReturnFocus
+      sidebarReturnFocus = null
+      if (target && typeof target.focus === 'function' && document.contains(target)) {
+        target.focus()
+      }
+    }
+  }
+
   window.clearTimeout(sideToggleTimer)
   sideToggleTimer = window.setTimeout(() => {
     isSideToggling.value = false
@@ -227,18 +277,6 @@ function onSideGroupClick(event, item, parent = null) {
 
 function refreshPage() {
   window.location.reload()
-}
-
-const htmlEntities = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-
-function escapeHtml(value = '') {
-  return String(value).replace(/[&<>"']/g, (character) => htmlEntities[character])
 }
 
 const searchItems = ref([])
@@ -299,26 +337,17 @@ function renderSearchResults(keyword, listElement, options = {}) {
   }
 
   const normalized = keyword.trim().toLowerCase()
-  const items = searchItems.value
-    .filter((item) => {
-      if (!normalized) return true
-      return (
-        item.text.toLowerCase().includes(normalized) ||
-        item.link.toLowerCase().includes(normalized) ||
-        (item.summary || '').toLowerCase().includes(normalized)
-      )
-    })
-    .slice(0, 12)
+  const items = rankSearchItems(searchItems.value, keyword)
 
   listElement.innerHTML = items.length
     ? items
         .map((item, index) => {
           const summary = buildSummary(item.summary, keyword)
           return `
-            <a id="docs-search-result-${index}" role="option" aria-selected="false" href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
-              <span>${escapeHtml(item.text)}</span>
+            <a id="docs-search-result-${index}" role="option" aria-selected="false" tabindex="-1" href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
+              <span>${highlightHtml(item.text, keyword)}</span>
               <code>${escapeHtml(item.link)}</code>
-              ${summary ? `<small class="docs-search-summary">${escapeHtml(summary)}</small>` : ''}
+              ${summary ? `<small class="docs-search-summary">${highlightHtml(summary, keyword)}</small>` : ''}
             </a>
           `
         })
@@ -906,6 +935,7 @@ onBeforeUnmount(() => {
   themeQuery = null
   mobileQuery?.removeEventListener?.('change', syncSidebarForViewport)
   mobileQuery = null
+  sidebarReturnFocus = null
   window.removeEventListener('scroll', updateActiveHeading)
   docsScroller?.removeEventListener('scroll', updateActiveHeading)
   window.removeEventListener('keydown', onKeydown)
@@ -954,7 +984,8 @@ watch(
             :class="sideCollapsed ? 'layui-icon-spread-left' : 'layui-icon-shrink-right'"
             :aria-label="sideCollapsed ? '展开左侧菜单' : '折叠左侧菜单'"
             :aria-expanded="String(!sideCollapsed)"
-            @click="toggleSidebar"
+            aria-controls="side"
+            @click="toggleSidebar($event)"
           />
         </li>
         <li
@@ -988,24 +1019,28 @@ watch(
           <a
             :href="withBase('/')"
             :class="{ 'layui-this': currentPath === '/' }"
+            :aria-current="currentPath === '/' ? 'page' : undefined"
           >文档首页</a>
         </li>
         <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/guide/quickstart')"
             :class="{ 'layui-this': currentPath === '/guide/quickstart' }"
+            :aria-current="currentPath === '/guide/quickstart' ? 'page' : undefined"
           >快速开始</a>
         </li>
         <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/api/')"
             :class="{ 'layui-this': currentPath.startsWith('/api/') }"
+            :aria-current="currentPath.startsWith('/api/') ? 'page' : undefined"
           >API 总览</a>
         </li>
         <li class="layui-nav-item layui-hide-xs">
           <a
             :href="withBase('/changelog')"
             :class="{ 'layui-this': currentPath === '/changelog' }"
+            :aria-current="currentPath === '/changelog' ? 'page' : undefined"
           >版本说明</a>
         </li>
         <li class="layui-nav-item">
@@ -1088,6 +1123,7 @@ watch(
                 :href="withBase(group.link)"
                 :target="isExternal(group.link) ? '_blank' : undefined"
                 :rel="isExternal(group.link) ? 'noopener noreferrer' : undefined"
+                :aria-current="isActive(group.link) ? 'page' : undefined"
                 @click="onSideGroupClick($event, group)"
               >
                 <i
@@ -1128,6 +1164,7 @@ watch(
                     :href="withBase(item.link)"
                     :target="isExternal(item.link) ? '_blank' : undefined"
                     :rel="isExternal(item.link) ? 'noopener noreferrer' : undefined"
+                    :aria-current="isActive(item.link) ? 'page' : undefined"
                     @click="onSideGroupClick($event, item, group)"
                   >{{ item.text }}</a>
                   <button
@@ -1154,6 +1191,7 @@ watch(
                         :href="withBase(child.link)"
                         :target="isExternal(child.link) ? '_blank' : undefined"
                         :rel="isExternal(child.link) ? 'noopener noreferrer' : undefined"
+                        :aria-current="isActive(child.link) ? 'page' : undefined"
                       >{{ child.text }}</a>
                       <button
                         v-else

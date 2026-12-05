@@ -14,6 +14,7 @@ npm run docs:preview
 npm run lint          # ESLint + eslint-plugin-vue
 npm run test:docs     # 索引与主题 JS 单测
 npm run check         # diff / lint / 单测 / 构建
+composer docs:php:check # Markdown 中的 PHP 代码块语法
 ```
 
 `base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：

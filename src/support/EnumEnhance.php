@@ -280,10 +280,13 @@ trait EnumEnhance
      */
     public static function map(): array
     {
-        return self::mapCases(
+        /** @var array<int|string, static> $mapped */
+        $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->value, $case],
             self::uniqueCases(),
         );
+
+        return $mapped;
     }
 
     /**
@@ -295,10 +298,13 @@ trait EnumEnhance
      */
     public static function mapByValueKey(): array
     {
-        return self::mapCases(
+        /** @var array<string, static> $mapped */
+        $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $case],
             self::uniqueCases(),
         );
+
+        return $mapped;
     }
 
     /**

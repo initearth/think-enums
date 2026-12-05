@@ -356,9 +356,13 @@ final class ThinkEnumsLabeler implements EnumLabeler
 
 ```bash
 composer test
+composer api:check
+composer docs:php:check
+composer analyse
+composer style:check
 ```
 
-CI 同时运行 `composer validate --strict`，测试不需要额外数据库或服务端环境。
+CI 同时运行 `composer validate --strict`，测试不需要额外数据库或服务端环境。`api:check` 会比对公开方法签名与 `docs/api/` 文档，`docs:php:check` 校验 Markdown 中的 PHP 代码块语法，`analyse` 使用 PHPStan，`style:check` 使用 Pint。
 
 ## 贡献
 
@@ -367,6 +371,10 @@ CI 同时运行 `composer validate --strict`，测试不需要额外数据库或
 ```bash
 composer validate --strict
 composer test
+composer api:check
+composer docs:php:check
+composer analyse
+composer style:check
 ```
 
 ## 变更日志

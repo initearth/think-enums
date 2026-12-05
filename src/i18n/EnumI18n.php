@@ -71,9 +71,13 @@ class EnumI18n
             return $group;
         }
 
-        return method_exists($case, 'defaultGroup')
-            ? $case::defaultGroup()
-            : EnhancedEnum::DEFAULT_GROUP;
+        if (!method_exists($case, 'defaultGroup')) {
+            return EnhancedEnum::DEFAULT_GROUP;
+        }
+
+        $resolved = call_user_func([$case, 'defaultGroup']);
+
+        return is_string($resolved) && $resolved !== '' ? $resolved : EnhancedEnum::DEFAULT_GROUP;
     }
 
     /**
@@ -170,7 +174,8 @@ class EnumI18n
             return null;
         }
 
-        $value = $case::defaultMessages($group)[$case->name] ?? null;
+        $messages = call_user_func([$case, 'defaultMessages'], $group);
+        $value = is_array($messages) ? ($messages[$case->name] ?? null) : null;
 
         return is_string($value) && $value !== '' ? $value : null;
     }

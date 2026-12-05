@@ -14,7 +14,12 @@ export function resolveColorScheme(id) {
   return colorSchemes.find((item) => item.id === id) ?? colorSchemes[0]
 }
 
-export function getThemeVars(scheme, isDark) {
+export const THEME_STORAGE_KEY = 'think-enums:theme'
+export const COLOR_STORAGE_KEY = 'think-enums:color'
+export const LEGACY_THEME_STORAGE_KEY = 'docs-theme'
+export const LEGACY_COLOR_STORAGE_KEY = 'docs-color'
+
+function buildThemeVars(scheme, isDark) {
   return {
     'color-scheme': isDark ? 'dark' : 'light',
     '--docs-accent': scheme.accent,
@@ -31,6 +36,17 @@ export function getThemeVars(scheme, isDark) {
   }
 }
 
+const themeVarTable = Object.fromEntries(
+  colorSchemes.flatMap((scheme) => [
+    [`${scheme.id}:light`, buildThemeVars(scheme, false)],
+    [`${scheme.id}:dark`, buildThemeVars(scheme, true)],
+  ]),
+)
+
+export function getThemeVars(scheme, isDark) {
+  return { ...(themeVarTable[`${scheme.id}:${isDark ? 'dark' : 'light'}`] ?? themeVarTable['default:light']) }
+}
+
 export const themeMetaColors = {
   light: '#ffffff',
   dark: '#17171a',
@@ -44,6 +60,7 @@ export function resolveThemeMode(stored, prefersDark) {
 // 注入到 <head>，在首次绘制前同步应用主题/配色，避免 FOUC。
 export function themeInitScript() {
   const schemes = JSON.stringify(colorSchemes)
+  const table = JSON.stringify(themeVarTable)
   const metaColors = JSON.stringify(themeMetaColors)
-  return `(function(){var s=${schemes};var getThemeVars=${getThemeVars.toString()};var resolveThemeMode=${resolveThemeMode.toString()};var metaColors=${metaColors};var storedTheme=null;var c='default';try{storedTheme=localStorage.getItem('docs-theme');c=localStorage.getItem('docs-color')||'default'}catch(e){}try{var d=resolveThemeMode(storedTheme,!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches))==='dark';var scheme=s.find(function(x){return x.id===c})||s[0];var v=getThemeVars(scheme,d);document.documentElement.classList.toggle('dark',d);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',metaColors[d?'dark':'light']);Object.keys(v).forEach(function(k){document.documentElement.style.setProperty(k,v[k])})}catch(e){}})()`
+  return `(function(){var s=${schemes};var t=${table};var metaColors=${metaColors};var storedTheme=null;var c='default';try{storedTheme=localStorage.getItem('${THEME_STORAGE_KEY}');if(storedTheme===null){storedTheme=localStorage.getItem('${LEGACY_THEME_STORAGE_KEY}');if(storedTheme!==null)localStorage.setItem('${THEME_STORAGE_KEY}',storedTheme)}var storedColor=localStorage.getItem('${COLOR_STORAGE_KEY}');if(storedColor===null){storedColor=localStorage.getItem('${LEGACY_COLOR_STORAGE_KEY}');if(storedColor!==null)localStorage.setItem('${COLOR_STORAGE_KEY}',storedColor)}if(storedColor)c=storedColor}catch(e){}try{var d=(storedTheme==='dark'||storedTheme==='light')?storedTheme:(!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light');var scheme=s.find(function(x){return x.id===c})||s[0];var v=t[scheme.id+':'+(d==='dark'?'dark':'light')]||t['default:light'];document.documentElement.classList.toggle('dark',d==='dark');var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',metaColors[d]);Object.keys(v).forEach(function(k){document.documentElement.style.setProperty(k,v[k])})}catch(e){}})()`
 }

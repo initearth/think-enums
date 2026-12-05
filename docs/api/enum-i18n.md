@@ -5,21 +5,20 @@
 ## 构造函数
 
 ```php
-public function __construct(
-    private readonly Lang $lang,
-    private readonly string $langPath,
-)
+public function __construct(Lang $lang, string $langPath);
 ```
+
+两个参数在构造函数中提升为 `private readonly` 属性：
 
 - `$lang`：ThinkPHP 的 `think\Lang` 实例
 - `$langPath`：语言文件根目录，服务默认绑定为 `<应用目录>/lang`（可通过 `lang.lang_path` 或顶层 `lang_path` 配置覆盖）
 
 ## 方法
 
-| 方法 | 返回 | 说明 |
-| --- | --- | --- |
-| `label(BackedEnum $case, string $group)` | `string` | 按语言包、内置文案、case 名回退解析描述 |
-| `clear()` | `void` | 清空描述缓存与语言文件快照 |
+| 方法 | 说明 |
+| --- | --- |
+| `label(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string` | 按语言包、内置文案、case 名回退解析描述 |
+| `clear(): void` | 清空描述缓存与语言文件快照 |
 
 ## 描述解析顺序
 

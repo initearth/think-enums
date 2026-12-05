@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests;
 
-use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\contract\EnhancedEnum;
-use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\enums\ResolveMode;
+use Initearth\ThinkEnums\exception\DuplicateValueException;
+use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\AmbiguousNameCollisionEnum;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\FreeEnum;
-use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\NumericStringEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestStringEnum;

@@ -1007,6 +1007,13 @@ body .layui-layer-shade {
   line-clamp: 2;
 }
 
+.docs-search-results mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
 .docs-search-empty {
   padding: 24px;
   color: var(--vp-c-text-3);
