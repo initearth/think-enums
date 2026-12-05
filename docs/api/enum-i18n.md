@@ -64,6 +64,8 @@ protected function load(string $langset, string $group): array
 
 默认会静默忽略非法翻译条目。调用 `setInvalidEntryListener()` 可注册回调，接收 `langset`、`group`、`class`、`case` 与 `reason`；传入 `$throwOnInvalid = true` 时还会抛出 `InvalidTranslationEntryException`。
 
+类名或 case 名归一化后发生冲突时，后出现的条目会被忽略，保留先出现的文案；冲突也会通过上述 listener 报告，严格模式下抛出异常。
+
 ```php
 $i18n->setInvalidEntryListener(static function (array $entry): void {
     logger()->warning('Invalid enum translation entry', $entry);

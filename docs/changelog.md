@@ -13,6 +13,7 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ### Added
 
+- Composer 包元数据补充文档站主页，并显式声明直接使用的 `mbstring` 扩展依赖。
 - 文档站轻量搜索索引、小节锚点索引、结果排序、高亮与键盘导航。
 - 搜索索引锚点一致性检查，确保索引中的锚点都能解析到构建产物中的唯一元素。
 - Markdown PHP 代码块语法检查，支持 `<!-- no-lint -->` 跳过标记。
@@ -48,6 +49,7 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ### Changed
 
+- npm 测试入口先构建文档站，确保依赖构建产物的检查可在干净 checkout 中运行，并避免发布总检查重复构建。
 - 文档站改为 MyTSA / layui 后台风格布局、配色与移动端抽屉。
 - CI 统一通过 `composer check` 运行 PHP 质量检查；PHPStan 提升到 level 8。
 - 搜索结果状态文案集中为可测试函数，移动端抽屉打开时背景进入 `inert` 状态。
@@ -77,6 +79,7 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ### Fixed
 
+- 翻译类名或 case 名大小写归一化后发生冲突时，报告非法条目并保留首次文案，避免后续条目静默覆盖。
 - 修复主题初始化、移动端布局、弹窗焦点、复制按钮可访问性与侧栏菜单状态问题。
 - 补齐枚举描述缓存、语言快照 LRU、歧义值 `tryResolve()` / `hasValue()` 等行为测试。
 - 修正 `fromValues()` 的 PHPDoc，使其与实际只接受 `int|string` 的行为一致。

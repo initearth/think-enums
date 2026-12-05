@@ -197,6 +197,7 @@ class EnumI18n
     private function normalizeMessages(array $messages, string $langset, string $group): array
     {
         $table = [];
+        $seenClasses = [];
         foreach ($messages as $class => $cases) {
             if (!is_array($cases)) {
                 $this->reportInvalidEntry($langset, $group, (string) $class, null, '类条目不是数组');
@@ -204,15 +205,30 @@ class EnumI18n
                 continue;
             }
 
-            $classKey = strtolower(ltrim((string) $class, '\\'));
+            $className = (string) $class;
+            $classKey = strtolower(ltrim($className, '\\'));
+            if (array_key_exists($classKey, $seenClasses)) {
+                $this->reportInvalidEntry($langset, $group, $className, null, '类名归一化后重复');
+
+                continue;
+            }
+            $seenClasses[$classKey] = true;
+
             foreach ($cases as $name => $text) {
                 if (!is_string($text) || $text === '') {
-                    $this->reportInvalidEntry($langset, $group, (string) $class, (string) $name, '文案不是非空字符串');
+                    $this->reportInvalidEntry($langset, $group, $className, (string) $name, '文案不是非空字符串');
 
                     continue;
                 }
 
-                $table[$classKey][strtolower((string) $name)] = $text;
+                $nameKey = strtolower((string) $name);
+                if (array_key_exists($nameKey, $table[$classKey] ?? [])) {
+                    $this->reportInvalidEntry($langset, $group, $className, (string) $name, 'case 名归一化后重复');
+
+                    continue;
+                }
+
+                $table[$classKey][$nameKey] = $text;
             }
         }
 

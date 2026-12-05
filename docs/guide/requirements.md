@@ -12,7 +12,7 @@ description: PHP 8.4、ThinkPHP 8.1 与扩展依赖的环境要求。
 | --- | --- | --- | --- |
 | PHP | 8.4 | 8.4 | 使用了 PHP 8.4 的非对称属性可见性等语法 |
 | `topthink/framework` | 8.1 | 8.1 | 用于 `Lang`、容器与服务发现 |
-| 扩展 | 无强制要求 | `json`、`mbstring` | CI 安装这两项扩展 |
+| PHP 扩展 | `mbstring` | `json`、`ctype` | 本包直接使用 `mbstring`；ThinkPHP 框架依赖 `json`、`ctype` |
 | Node（仅文档/开发） | 20.19 | 24 | lint 与文档构建依赖 ESLint 10 / happy-dom 21 |
 | `phpunit/phpunit` | 11.5 | 11.5 | 仅开发依赖 |
 

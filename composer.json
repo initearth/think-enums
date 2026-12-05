@@ -2,6 +2,7 @@
   "name": "initearth/think-enums",
   "type": "library",
   "description": "ThinkPHP 8 枚举增强包，提供语义解析、比较、导出与多语言描述",
+  "homepage": "https://initearth.github.io/think-enums/",
   "keywords": ["php", "enum", "thinkphp", "thinkphp8"],
   "license": "MIT",
   "authors": [
@@ -20,6 +21,7 @@
     }
   ],
   "require": {
+    "ext-mbstring": "*",
     "php": "^8.4",
     "topthink/framework": "^8.1"
   },

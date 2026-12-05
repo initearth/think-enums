@@ -311,6 +311,61 @@ final class EnumI18nTest extends TestCase
         ]], $entries);
     }
 
+    public function testReportsNormalizedKeyCollisionsAndKeepsFirstEntries(): void
+    {
+        $entries = [];
+        $i18n = new class ($this->lang(), __DIR__ . '/lang') extends EnumI18n {
+            protected function load(string $langset, string $group): array
+            {
+                return [
+                    TestIntEnum::class => [
+                        'ADMIN' => '首次文案',
+                        'admin' => '重复 case 文案',
+                    ],
+                    strtolower(TestIntEnum::class) => [
+                        'ADMIN' => '重复类名文案',
+                    ],
+                ];
+            }
+        };
+        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
+            $entries[] = $entry;
+        });
+
+        self::assertSame('首次文案', $i18n->label(TestIntEnum::ADMIN));
+        self::assertSame([
+            [
+                'langset' => 'zh-cn',
+                'group' => 'enums',
+                'class' => TestIntEnum::class,
+                'case' => 'admin',
+                'reason' => 'case 名归一化后重复',
+            ],
+            [
+                'langset' => 'zh-cn',
+                'group' => 'enums',
+                'class' => strtolower(TestIntEnum::class),
+                'case' => null,
+                'reason' => '类名归一化后重复',
+            ],
+        ], $entries);
+    }
+
+    public function testThrowsOnNormalizedKeyCollisionWhenEnabled(): void
+    {
+        $i18n = new class ($this->lang(), __DIR__ . '/lang') extends EnumI18n {
+            protected function load(string $langset, string $group): array
+            {
+                return [TestIntEnum::class => ['ADMIN' => '首次文案', 'admin' => '重复文案']];
+            }
+        };
+        $i18n->setInvalidEntryListener(null, true);
+
+        $this->expectException(InvalidTranslationEntryException::class);
+        $this->expectExceptionMessage('case 名归一化后重复');
+        $i18n->label(TestIntEnum::ADMIN);
+    }
+
     public function testThrowsOnInvalidTranslationEntryWhenEnabled(): void
     {
         $i18n = $this->i18n();

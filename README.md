@@ -43,7 +43,7 @@ npm run lint
 | --- | --- |
 | PHP | `^8.4` |
 | 框架依赖 | `topthink/framework ^8.1` |
-| 扩展 | 经 `topthink/framework` 传递依赖需 `json`、`mbstring`、`ctype` |
+| 扩展 | 本包显式依赖 `mbstring`；`topthink/framework` 还需要 `json`、`ctype` |
 | 开发依赖 | `phpunit/phpunit ^11.5` |
 
 ## 兼容性
