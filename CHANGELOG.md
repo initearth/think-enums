@@ -1,0 +1,38 @@
+# Changelog
+
+本项目所有重要变更都会记录在此文件。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+### Added
+
+- 文档站轻量搜索索引、小节锚点索引、结果排序、高亮与键盘导航。
+- 搜索索引锚点一致性检查，确保索引中的锚点都能解析到构建产物中的唯一元素。
+- Markdown PHP 代码块语法检查，支持 `<!-- no-lint -->` 跳过标记。
+- API 文档签名、默认值与枚举成员漂移检查。
+- Dependabot 依赖更新配置与构建产物 gzip 体积预算。
+- 根目录 `CHANGELOG.md`，并同步生成文档站版本说明。
+
+### Changed
+
+- 文档站改为 MyTSA / layui 后台风格布局、配色与移动端抽屉。
+- CI 统一通过 `composer check` 运行 PHP 质量检查；PHPStan 提升到 level 8。
+- 搜索结果状态文案集中为可测试函数，移动端抽屉打开时背景进入 `inert` 状态。
+- 文档结构与维护说明同步到当前仓库布局。
+
+### Fixed
+
+- 修复主题初始化、移动端布局、弹窗焦点、复制按钮可访问性与侧栏菜单状态问题。
+- 补齐枚举描述缓存、语言快照 LRU、歧义值 `tryResolve()` / `hasValue()` 等行为测试。
+- 修正 `fromValues()` 的 PHPDoc，使其与实际只接受 `int|string` 的行为一致。
+
+## [1.0.0] - 2026-12-04
+
+### Added
+
+- 初始发布：面向 ThinkPHP 8.1+ 的枚举增强与多语言描述能力。
+- `EnumEnhance` trait、`EnhancedEnum` 契约、`EnumI18n`、`EnumLabel` 门面、`EnumService`、`ResolveMode`、`HttpStatusCode` 与 `DuplicateValueException`。
+- VitePress 文档站与可复制的 `examples/` 示例。
+
+[Unreleased]: https://github.com/initearth/think-enums/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/initearth/think-enums/releases/tag/v1.0.0

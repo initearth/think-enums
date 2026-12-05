@@ -372,7 +372,7 @@ composer check
 
 ## 变更日志
 
-本项目不维护 `CHANGELOG.md`，版本变更以 Git 提交历史与 [GitHub Releases](https://github.com/initearth/think-enums/releases) 为准，遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+本项目维护根目录 [CHANGELOG.md](CHANGELOG.md)，版本变更记录以该文件为准，并遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。发布说明同步到 [GitHub Releases](https://github.com/initearth/think-enums/releases) 与文档站版本说明。
 
 ## 安全披露
 

@@ -41,6 +41,7 @@
   "scripts": {
     "check": [
       "@composer validate --strict",
+      "@changelog:check",
       "@test",
       "@api:check",
       "@docs:php:check",
@@ -48,6 +49,9 @@
       "@style:check"
     ],
     "test": "phpunit",
+    "changelog:sync": "php tools/sync-changelog.php",
+    "changelog:check": "php tools/sync-changelog.php --check",
+    "changelog:release": "php tools/release-changelog.php",
     "api:check": "php tools/check-api-docs.php",
     "docs:php:check": "php tools/check-doc-php.php",
     "analyse": "phpstan analyse --no-progress --memory-limit=512M",

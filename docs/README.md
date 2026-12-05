@@ -13,10 +13,12 @@ npm run docs:build    # 产物在 docs/.vitepress/dist
 npm run docs:preview
 npm run lint          # ESLint + eslint-plugin-vue
 npm run test:docs     # 索引与主题 JS 单测
-npm run check          # diff / lint / 单测 / 构建 / 锚点 / 体积预算
-npm run test:assets    # 单独检查构建产物体积
-composer check         # PHP 全量检查
+npm run check           # diff / lint / 单测 / 构建 / 锚点 / 体积预算
+npm run test:assets     # 单独检查构建产物体积
+composer check          # PHP 全量检查
 composer docs:php:check # 单独校验 Markdown 中的 PHP 代码块
+composer changelog:sync  # 同步根目录 CHANGELOG 到文档站
+composer changelog:check # 校验文档站版本说明是否最新
 ```
 
 `base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：
@@ -64,9 +66,12 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 think-enums/
 ├── .github/
 │   ├── dependabot.yml         依赖更新配置
+│   ├── release-drafter.yml    Release 草稿分类配置
 │   └── workflows/
 │       ├── ci.yml             质量检查与最低依赖
-│       └── docs.yml           gh-pages 发布
+│       ├── docs.yml           gh-pages 发布
+│       ├── release.yml        手动发布与 tag
+│       └── release-drafter.yml Release 草稿/发布自动化
 ├── .vscode/settings.json      编辑器文件监听排除
 ├── docs/
 │   ├── .vitepress/
@@ -93,7 +98,10 @@ think-enums/
 │   └── asset-budget.check.mjs 构建产物体积预算
 ├── tools/
 │   ├── check-api-docs.php     API 签名/默认值/枚举成员检查
-│   └── check-doc-php.php      Markdown PHP 代码块语法检查
+│   ├── check-doc-php.php      Markdown PHP 代码块语法检查
+│   ├── release-changelog.php  Unreleased 转版本段
+│   └── sync-changelog.php     CHANGELOG 同步到文档站
+├── CHANGELOG.md               版本变更单一来源
 ├── composer.json
 ├── package.json
 ├── phpstan.neon
