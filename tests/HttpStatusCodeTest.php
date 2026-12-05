@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\enums\HttpStatusCode;
-use Initearth\ThinkEnums\i18n\EnumI18n;
-use PHPUnit\Framework\TestCase;
-use think\Container;
 
 final class HttpStatusCodeTest extends TestCase
 {
@@ -39,10 +36,6 @@ final class HttpStatusCodeTest extends TestCase
 
     public function testLabelFallsBackToFormattedCaseName(): void
     {
-        /** @var \think\Lang $lang */
-        $lang = Container::getInstance()->make('lang');
-        $i18n = new EnumI18n($lang, dirname(__DIR__) . '/tests/lang');
-
-        self::assertSame('Not Found', HttpStatusCode::NOT_FOUND->label($i18n));
+        self::assertSame('Not Found', HttpStatusCode::NOT_FOUND->label($this->i18n()));
     }
 }

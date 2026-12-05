@@ -12,6 +12,8 @@
 
 ## 简介
 
+**安装不等于启用。** 安装本包不会自动挂载中间件、注册业务事件或改写用户配置；所有可选能力均由使用者按需开启。
+
 `think-enums` 是面向 ThinkPHP 8.1+ 项目的枚举增强包，在原生 `BackedEnum` 之上补充语义解析、比较与导出能力，并提供可替换的多语言描述服务。业务枚举无需继承基类，只需引入 trait；描述既可通过容器注入，也可通过静态门面获取。
 
 > 本包依赖 `topthink/framework ^8.1`，仅支持 ThinkPHP 8.1+ 项目；非 ThinkPHP 项目无法通过 Composer 安装。
@@ -43,7 +45,7 @@ npm run lint
 | --- | --- |
 | PHP | `^8.4` |
 | 框架依赖 | `topthink/framework ^8.1` |
-| 扩展 | 经 `topthink/framework` 传递依赖需 `json`、`mbstring`、`ctype` |
+| 扩展 | `ext-mbstring` 为直接依赖；`json`、`ctype` 经 `topthink/framework` 传递依赖 |
 | 开发依赖 | `phpunit/phpunit ^11.5` |
 
 ## 兼容性
@@ -64,6 +66,17 @@ php think service:discover
 ```
 
 `EnumService` 由服务发现自动注册，无需发布配置文件。
+
+## 启用指引
+
+安装后按需开启以下能力：
+
+- **语义 API**：在业务枚举中 `use EnumEnhance` trait 即可，无需继承基类或发布配置。
+- **多语言描述**：执行 `php think service:discover` 注册 `EnumService`；语言文件按约定放入 `<应用目录>/lang/<语言集>/<分组>.php`。
+- **静态门面**：在代码中调用 `EnumLabel::label(...)` 即启用，不调用则不产生任何全局副作用。
+- **自定义翻译源**：继承 `EnumI18n` 覆盖 `load()`，并在容器中重新绑定 `EnumI18n::class`。
+- **严格缺文案模式**：构造 `EnumI18n` 时传 `missingLabelMode: 'strict'`，缺失文案时抛 `MissingLabelException`。
+- **常驻进程缓存清理**：队列/CLI 不会触发 `HttpEnd`，需在任务边界手动调用 `$i18n->clear()`。
 
 ## 快速开始
 
@@ -374,6 +387,28 @@ composer check
 `composer check` 依次运行 `composer validate --strict`、CHANGELOG 同步检查、公开 API 清单检查、PHPUnit、API 文档检查、文档 PHP 代码块检查、PHPStan 与 Pint；测试不需要额外数据库或服务端环境。单项命令为 `composer test`、`composer changelog:check`、`composer public-api:check`、`composer api:check`、`composer docs:php:check`、`composer analyse`、`composer style:check`。
 
 其中 `api:check` 比对公开方法签名、默认值与枚举成员，`docs:php:check` 校验 Markdown 中的 PHP 代码块语法。
+
+## 常见问题
+
+### 安装后项目行为会改变吗？
+
+不会。本包不挂载全局中间件、不监听业务事件、不改写配置。`EnumService` 仅在 `HttpEnd` 时清理本包自身的语言缓存，不涉及业务逻辑。
+
+### 多语言描述没有生效？
+
+确认已执行 `php think service:discover`，且语言文件位于 `<应用目录>/lang/<语言集>/<分组>.php`。ThinkPHP 自带的扁平语言包（`lang/<语言集>.php`）与本包的分组语言包是并存的两套文件。
+
+### 队列或 CLI 中缓存会一直增长吗？
+
+`HttpEnd` 事件在队列和 CLI 中不会触发，需在任务边界手动调用 `$i18n->clear()`。自行 `new EnumI18n(...)` 的实例同样不受服务自动清理管理。
+
+### 数字字符串值被转成整数键？
+
+PHP 数组会把纯数字字符串键转成整数。需要保留值类型时，使用 `toSelectArrayByValueKey()` 或 `mapByValueKey()`，它们通过 `i:` / `s:` 前缀保留类型。
+
+### 能否脱离 ThinkPHP 使用？
+
+语义 API（`names()`、`values()`、`fromValue()` 等）不依赖框架容器，可独立调用；多语言描述依赖 `think\Lang` 与 `topthink/framework`，需要在 ThinkPHP 项目中使用。
 
 ## 贡献
 

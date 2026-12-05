@@ -21,6 +21,7 @@
   ],
   "require": {
     "php": "^8.4",
+    "ext-mbstring": "*",
     "topthink/framework": "^8.1"
   },
   "require-dev": {
@@ -62,7 +63,9 @@
     "docs:php:check": "php tools/check-doc-php.php",
     "analyse": "phpstan analyse --no-progress --memory-limit=512M",
     "style:check": "pint --test",
-    "style:fix": "pint"
+    "style:fix": "pint",
+    "cs-check": "@style:check",
+    "cs-fix": "@style:fix"
   },
   "extra": {
     "think": {

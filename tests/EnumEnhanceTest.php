@@ -8,7 +8,6 @@ use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
-use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\AmbiguousNameCollisionEnum;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
@@ -17,20 +16,9 @@ use Initearth\ThinkEnums\tests\fixtures\NumericStringEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestStringEnum;
 use Initearth\ThinkEnums\tests\fixtures\UnitEnumFixture;
-use PHPUnit\Framework\TestCase;
-use think\Container;
-use think\Lang;
 
 final class EnumEnhanceTest extends TestCase
 {
-    private function i18n(): EnumI18n
-    {
-        /** @var Lang $lang */
-        $lang = Container::getInstance()->make('lang');
-
-        return new EnumI18n($lang, __DIR__ . '/lang');
-    }
-
     public function testNamesAndValues(): void
     {
         self::assertSame(['ADMIN', 'MODERATOR', 'SUBSCRIBER'], TestIntEnum::names());

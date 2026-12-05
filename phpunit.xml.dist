@@ -16,8 +16,18 @@
          displayDetailsOnTestsThatTriggerNotices="true"
          displayDetailsOnTestsThatTriggerDeprecations="true">
     <testsuites>
-        <testsuite name="think-enums Test Suite">
+        <testsuite name="core">
             <directory suffix="Test.php">tests</directory>
+            <exclude>tests/EnumEnhanceTest.php</exclude>
+            <exclude>tests/EnumI18nTest.php</exclude>
+            <exclude>tests/EnumServiceTest.php</exclude>
+            <exclude>tests/HttpStatusCodeTest.php</exclude>
+        </testsuite>
+        <testsuite name="integration">
+            <file>tests/EnumEnhanceTest.php</file>
+            <file>tests/EnumI18nTest.php</file>
+            <file>tests/EnumServiceTest.php</file>
+            <file>tests/HttpStatusCodeTest.php</file>
         </testsuite>
     </testsuites>
     <source>

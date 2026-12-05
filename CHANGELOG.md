@@ -6,6 +6,8 @@
 
 ### Added
 
+- `tests/TestCase.php` 测试基类，集中提供 ThinkPHP 语言实例与 `EnumI18n` 构造入口。
+- `cs-fix` / `cs-check` composer 脚本别名，对齐官方扩展包工程范式。
 - 文档站轻量搜索索引、小节锚点索引、结果排序、高亮与键盘导航。
 - 搜索索引锚点一致性检查，确保索引中的锚点都能解析到构建产物中的唯一元素。
 - Markdown PHP 代码块语法检查，支持 `<!-- no-lint -->` 跳过标记。
@@ -41,6 +43,10 @@
 
 ### Changed
 
+- PHPUnit 本地配置改为 `phpunit.xml.dist`，并拆分 core / integration 测试套件。
+- `ext-mbstring` 提升为显式运行时依赖，避免隐式依赖未声明扩展。
+- `.gitattributes` 扩展 export-ignore 范围，过滤开发工具与本地配置文件。
+- README 补充"安装不等于启用"声明、手动启用指引与常见问题。
 - 文档站改为 MyTSA / layui 后台风格布局、配色与移动端抽屉。
 - CI 统一通过 `composer check` 运行 PHP 质量检查；PHPStan 提升到 level 8。
 - 搜索结果状态文案集中为可测试函数，移动端抽屉打开时背景进入 `inert` 状态。

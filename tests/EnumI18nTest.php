@@ -14,25 +14,9 @@ use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\UnicodeNameEnum;
-use PHPUnit\Framework\TestCase;
-use think\Container;
-use think\Lang;
 
 final class EnumI18nTest extends TestCase
 {
-    private function lang(): Lang
-    {
-        /** @var Lang $lang */
-        $lang = Container::getInstance()->make('lang');
-
-        return $lang;
-    }
-
-    private function i18n(): EnumI18n
-    {
-        return new EnumI18n($this->lang(), __DIR__ . '/lang');
-    }
-
     public function testLoadsLanguageFileForCurrentLangSet(): void
     {
         self::assertSame('管理员', $this->i18n()->label(TestIntEnum::ADMIN));
