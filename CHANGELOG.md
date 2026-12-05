@@ -6,6 +6,8 @@
 
 ### Added
 
+- 覆盖测试：空分组回退、内置文案大小写与非法返回、非法语言条目、`maxSnapshots` 校验、零 case 枚举、空列表比较、标记接口与顶层 `lang_path`。
+- `tests/fixtures/` 新增 `EmptyGroupEnum`、`ZeroCaseEnum`、`InvalidDefaultMessageEnum`、`NonArrayDefaultMessageEnum` 夹具。
 - `tests/TestCase.php` 测试基类，集中提供 ThinkPHP 语言实例与 `EnumI18n` 构造入口。
 - `cs-fix` / `cs-check` composer 脚本别名，对齐官方扩展包工程范式。
 - 文档站轻量搜索索引、小节锚点索引、结果排序、高亮与键盘导航。
@@ -43,6 +45,13 @@
 
 ### Changed
 
+- 分组归一化收敛到 `EnumI18n` 单一实现，修复 `case->label()` 与 `$i18n->label()` 在空 `defaultGroup()` 下行为分叉。
+- `defaultMessages()` 的 case 键改为大小写不敏感（精确匹配优先），与语言包规则一致。
+- 顶层 `lang_path` 配置改为从完整配置读取，修复字符串值触发 `Config::pull(): array` 类型错误的问题。
+- `EnumIndex` 预计算值唯一 case，消除 `map()` / `options()` 每次调用的重复遍历。
+- 移除 `tryFromName()` / `tryFromValue()` 中与索引构建重复的 `assertSupported()` 校验。
+- 修正 `docs/api/types.md` 对 `ThinkEnumsException` 覆盖范围的声明，明确原生异常不在其中。
+- `ExamplesTest` 移入 integration 测试套件。
 - PHPUnit 本地配置改为 `phpunit.xml.dist`，并拆分 core / integration 测试套件。
 - `ext-mbstring` 提升为显式运行时依赖，避免隐式依赖未声明扩展。
 - `.gitattributes` 扩展 export-ignore 范围，过滤开发工具与本地配置文件。

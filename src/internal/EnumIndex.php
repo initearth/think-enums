@@ -36,6 +36,9 @@ final class EnumIndex
     /** @var list<\BackedEnum> */
     public private(set) array $cases;
 
+    /** @var list<\BackedEnum> 值唯一的 case，歧义值被跳过 */
+    public private(set) array $uniqueCases;
+
     /** @var list<string> */
     public private(set) array $names;
 
@@ -87,7 +90,15 @@ final class EnumIndex
             }
         }
 
+        $uniqueCases = [];
+        foreach ($cases as $case) {
+            if (!isset($duplicateValues[self::valueKey($case->value)])) {
+                $uniqueCases[] = $case;
+            }
+        }
+
         $this->cases = $cases;
+        $this->uniqueCases = $uniqueCases;
         $this->names = $names;
         $this->values = $values;
         $this->byName = $byName;

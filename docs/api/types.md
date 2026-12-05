@@ -109,7 +109,9 @@ try {
 
 ## ThinkEnumsException
 
-`Initearth\ThinkEnums\exception\ThinkEnumsException` 是本包公开异常的标记接口。所有公开异常都实现它，可用 `catch (ThinkEnumsException $e)` 统一捕获。
+`Initearth\ThinkEnums\exception\ThinkEnumsException` 是本包**自定义异常**的标记接口，`DuplicateValueException`、`MissingLabelException` 与 `InvalidTranslationEntryException` 均实现它，可用 `catch (ThinkEnumsException $e)` 统一捕获这三个异常。
+
+注意：解析与校验失败时抛出的原生异常（`\ValueError`、`\InvalidArgumentException`、`\LogicException`）**不实现**该接口，需按原生类型捕获。例如 `fromName()` 失败抛 `\ValueError`，`assertPathSegment()` 拒绝非法分组抛 `\InvalidArgumentException`。
 
 ## MissingLabelException
 

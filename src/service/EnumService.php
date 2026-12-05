@@ -27,7 +27,11 @@ final class EnumService extends Service
     public function register(): void
     {
         $this->app->bind(EnumI18n::class, function (App $app): EnumI18n {
-            $configured = $app->config->get('lang.lang_path') ?? $app->config->get('lang_path');
+            // 顶层 lang_path 需从完整配置读取：Config::get() 对单段键走 pull(): array，
+            // 直接 get('lang_path') 在值为字符串时会抛 TypeError。
+            $allConfig = $app->config->get();
+            $topLevel = is_array($allConfig) ? ($allConfig['lang_path'] ?? null) : null;
+            $configured = $app->config->get('lang.lang_path') ?? $topLevel;
             $langPath = is_string($configured) && $configured !== ''
                 ? $configured
                 : rtrim($app->getAppPath(), '/\\') . DIRECTORY_SEPARATOR . 'lang';

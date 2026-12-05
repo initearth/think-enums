@@ -46,7 +46,7 @@ trait EnumEnhance
     {
         self::assertSupported();
 
-        return $i18n->label($this, self::normalizeGroup($group));
+        return $i18n->label($this, $group);
     }
 
     /**
@@ -127,8 +127,6 @@ trait EnumEnhance
 
     public static function tryFromName(string $name): ?static
     {
-        self::assertSupported();
-
         /** @var static|null $case */
         $case = EnumIndex::forClass(static::class)->caseByName($name);
 
@@ -137,8 +135,6 @@ trait EnumEnhance
 
     public static function tryFromValue(int|string $value): ?static
     {
-        self::assertSupported();
-
         /** @var static|null $case */
         $case = EnumIndex::forClass(static::class)->caseByValue($value);
 
@@ -344,8 +340,6 @@ trait EnumEnhance
         string $group = EnhancedEnum::DEFAULT_GROUP,
         DuplicatePolicy $policy = DuplicatePolicy::KEEP
     ): array {
-        $group = self::normalizeGroup($group);
-
         /** @var array<string, string> $labels */
         $labels = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->name, $i18n->label($case, $group)],
@@ -367,8 +361,6 @@ trait EnumEnhance
         string $group = EnhancedEnum::DEFAULT_GROUP,
         DuplicatePolicy $policy = DuplicatePolicy::KEEP
     ): array {
-        $group = self::normalizeGroup($group);
-
         /** @var list<array{name: string, value: int|string, description: string}> $rows */
         $rows = self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
@@ -394,8 +386,6 @@ trait EnumEnhance
         string $group = EnhancedEnum::DEFAULT_GROUP,
         DuplicatePolicy $policy = DuplicatePolicy::SKIP
     ): array {
-        $group = self::normalizeGroup($group);
-
         /** @var list<array{label: string, value: int|string}> $options */
         $options = self::mapCases(
             static fn (\BackedEnum $case): array => [null, [
@@ -434,8 +424,6 @@ trait EnumEnhance
         string $group = EnhancedEnum::DEFAULT_GROUP,
         DuplicatePolicy $policy = DuplicatePolicy::THROW
     ): array {
-        $group = self::normalizeGroup($group);
-
         /** @var array<int|string, string> $mapped */
         $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [$case->value, $i18n->label($case, $group)],
@@ -457,8 +445,6 @@ trait EnumEnhance
         string $group = EnhancedEnum::DEFAULT_GROUP,
         DuplicatePolicy $policy = DuplicatePolicy::THROW
     ): array {
-        $group = self::normalizeGroup($group);
-
         /** @var array<string, string> $mapped */
         $mapped = self::mapCases(
             static fn (\BackedEnum $case): array => [self::valueKey($case->value), $i18n->label($case, $group)],
@@ -499,11 +485,6 @@ trait EnumEnhance
         return $result;
     }
 
-    private static function normalizeGroup(string $group): string
-    {
-        return strcasecmp($group, EnhancedEnum::DEFAULT_GROUP) === 0 ? static::defaultGroup() : $group;
-    }
-
     /**
      * @return list<\BackedEnum>
      */
@@ -525,18 +506,7 @@ trait EnumEnhance
      */
     private static function uniqueCases(): array
     {
-        $index = EnumIndex::forClass(static::class);
-        $result = [];
-
-        /** @var list<\BackedEnum> $cases */
-        $cases = $index->cases;
-        foreach ($cases as $case) {
-            if (!$index->hasDuplicateValue($case->value)) {
-                $result[] = $case;
-            }
-        }
-
-        return $result;
+        return EnumIndex::forClass(static::class)->uniqueCases;
     }
 
     private static function assertSupported(): void

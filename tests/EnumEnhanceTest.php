@@ -8,6 +8,9 @@ use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
+use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
+use Initearth\ThinkEnums\exception\MissingLabelException;
+use Initearth\ThinkEnums\exception\ThinkEnumsException;
 use Initearth\ThinkEnums\tests\fixtures\AmbiguousNameCollisionEnum;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
@@ -16,9 +19,47 @@ use Initearth\ThinkEnums\tests\fixtures\NumericStringEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestStringEnum;
 use Initearth\ThinkEnums\tests\fixtures\UnitEnumFixture;
+use Initearth\ThinkEnums\tests\fixtures\ZeroCaseEnum;
 
 final class EnumEnhanceTest extends TestCase
 {
+    public function testCustomExceptionsImplementMarkerInterface(): void
+    {
+        self::assertInstanceOf(
+            ThinkEnumsException::class,
+            DuplicateValueException::forValue(TestIntEnum::class, 999)
+        );
+        self::assertInstanceOf(ThinkEnumsException::class, new MissingLabelException('missing'));
+        self::assertInstanceOf(ThinkEnumsException::class, new InvalidTranslationEntryException('invalid'));
+    }
+
+    public function testNativeValueErrorsDoNotImplementMarkerInterface(): void
+    {
+        try {
+            TestIntEnum::fromName('MISSING');
+            self::fail('Expected ValueError for missing name');
+        } catch (\ValueError $error) {
+            self::assertNotInstanceOf(ThinkEnumsException::class, $error);
+        }
+    }
+
+    public function testZeroCaseEnumHasEmptySemanticResults(): void
+    {
+        self::assertSame([], ZeroCaseEnum::names());
+        self::assertSame([], ZeroCaseEnum::values());
+        self::assertSame([], ZeroCaseEnum::map());
+        self::assertSame([], ZeroCaseEnum::mapByValueKey());
+        self::assertFalse(ZeroCaseEnum::hasName('ANY'));
+        self::assertFalse(ZeroCaseEnum::hasValue(1));
+        self::assertNull(ZeroCaseEnum::tryFromName('ANY'));
+        self::assertNull(ZeroCaseEnum::tryFromValue(1));
+    }
+
+    public function testIsAnyWithEmptyListReturnsFalse(): void
+    {
+        self::assertFalse(TestIntEnum::ADMIN->isAny([]));
+    }
+
     public function testNamesAndValues(): void
     {
         self::assertSame(['ADMIN', 'MODERATOR', 'SUBSCRIBER'], TestIntEnum::names());

@@ -167,7 +167,7 @@ enum UserType: int implements EnhancedEnum
 2. `defaultMessages()` 中按 case name 的文案
 3. 格式化后的 case 名（`NOT_FOUND` → `Not Found`）
 
-`$group` 传入时已归一化为小写，可按分组返回不同文案。
+`$group` 传入时已归一化为小写，可按分组返回不同文案。`defaultMessages()` 的 case 键大小写不敏感（精确匹配优先），与语言包规则一致。
 
 ### 多语言
 

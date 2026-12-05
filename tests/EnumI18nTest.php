@@ -10,6 +10,9 @@ use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
+use Initearth\ThinkEnums\tests\fixtures\EmptyGroupEnum;
+use Initearth\ThinkEnums\tests\fixtures\InvalidDefaultMessageEnum;
+use Initearth\ThinkEnums\tests\fixtures\NonArrayDefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
@@ -303,5 +306,109 @@ final class EnumI18nTest extends TestCase
         $this->expectException(InvalidTranslationEntryException::class);
         $this->expectExceptionMessage('语言文件顶层不是数组');
         $i18n->label(TestIntEnum::ADMIN, 'invalid');
+    }
+
+    public function testEmptyDefaultGroupFallsBackForBothLabelEntryPoints(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('小写键就绪', $i18n->label(EmptyGroupEnum::READY));
+        self::assertSame('小写键就绪', EmptyGroupEnum::READY->label($i18n));
+        self::assertSame(['READY' => '小写键就绪'], EmptyGroupEnum::labels($i18n));
+    }
+
+    public function testDefaultMessagesKeysAreCaseInsensitive(): void
+    {
+        self::assertSame('小写键就绪', $this->i18n()->label(EmptyGroupEnum::READY));
+    }
+
+    public function testNonArrayDefaultMessagesAreReported(): void
+    {
+        $entries = [];
+        $i18n = $this->i18n();
+        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
+            $entries[] = $entry;
+        });
+
+        self::assertSame('Ready', $i18n->label(NonArrayDefaultMessageEnum::READY));
+        self::assertSame([[
+            'langset' => 'zh-cn',
+            'group' => 'enums',
+            'class' => NonArrayDefaultMessageEnum::class,
+            'case' => 'READY',
+            'reason' => 'defaultMessages() 返回值不是数组',
+        ]], $entries);
+    }
+
+    public function testInvalidDefaultMessageValuesAreReported(): void
+    {
+        $entries = [];
+        $i18n = $this->i18n();
+        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
+            $entries[] = $entry;
+        });
+
+        self::assertSame('Ready', $i18n->label(InvalidDefaultMessageEnum::READY));
+        self::assertSame('Failed', $i18n->label(InvalidDefaultMessageEnum::FAILED));
+        self::assertSame([
+            [
+                'langset' => 'zh-cn',
+                'group' => 'enums',
+                'class' => InvalidDefaultMessageEnum::class,
+                'case' => 'READY',
+                'reason' => '内置文案不是非空字符串',
+            ],
+            [
+                'langset' => 'zh-cn',
+                'group' => 'enums',
+                'class' => InvalidDefaultMessageEnum::class,
+                'case' => 'FAILED',
+                'reason' => '内置文案不是非空字符串',
+            ],
+        ], $entries);
+    }
+
+    public function testMalformedLanguageEntriesAreReported(): void
+    {
+        $entries = [];
+        $i18n = $this->i18n();
+        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
+            $entries[] = $entry;
+        });
+
+        self::assertSame('有效文案', $i18n->label(TestIntEnum::SUBSCRIBER, 'malformed'));
+        self::assertSame('Admin', $i18n->label(TestIntEnum::ADMIN, 'malformed'));
+        self::assertSame('Moderator', $i18n->label(TestIntEnum::MODERATOR, 'malformed'));
+        self::assertSame([
+            [
+                'langset' => 'zh-cn',
+                'group' => 'malformed',
+                'class' => 'NotAnArray',
+                'case' => null,
+                'reason' => '类条目不是数组',
+            ],
+            [
+                'langset' => 'zh-cn',
+                'group' => 'malformed',
+                'class' => 'TestIntEnum',
+                'case' => 'ADMIN',
+                'reason' => '文案不是非空字符串',
+            ],
+            [
+                'langset' => 'zh-cn',
+                'group' => 'malformed',
+                'class' => 'TestIntEnum',
+                'case' => 'MODERATOR',
+                'reason' => '文案不是非空字符串',
+            ],
+        ], $entries);
+    }
+
+    public function testRejectsZeroMaxSnapshots(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('cache limits must be positive integers');
+
+        new EnumI18n($this->lang(), __DIR__ . '/lang', 256, 0);
     }
 }

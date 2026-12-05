@@ -267,7 +267,7 @@ class EnumI18n
             return null;
         }
 
-        $value = $messages[$case->name] ?? null;
+        $value = self::findDefaultMessage($messages, $case->name);
         if ($value !== null && (!is_string($value) || $value === '')) {
             $this->reportInvalidEntry($langset, $group, $case::class, $case->name, '内置文案不是非空字符串');
 
@@ -275,5 +275,26 @@ class EnumI18n
         }
 
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * 按 case 名查找内置文案，规则与语言包一致：精确匹配优先，其次大小写不敏感匹配。
+     *
+     * @param array<array-key, mixed> $messages
+     */
+    private static function findDefaultMessage(array $messages, string $name): mixed
+    {
+        if (array_key_exists($name, $messages)) {
+            return $messages[$name];
+        }
+
+        $needle = strtolower($name);
+        foreach ($messages as $key => $value) {
+            if (is_string($key) && strtolower($key) === $needle) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 }

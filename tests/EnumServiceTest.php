@@ -102,6 +102,37 @@ final class EnumServiceTest extends TestCase
         }
     }
 
+    public function testTopLevelLangPathConfigOverridesDefault(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+        $path = dirname(__DIR__) . '/tests/lang';
+        $app->config->set(['lang_path' => $path]);
+
+        try {
+            (new EnumService($app))->register();
+
+            self::assertSame(rtrim($path, '/\\'), $this->langPath($app->make(EnumI18n::class)));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
+    public function testFacadeProxiesLabelToBoundResolver(): void
+    {
+        $previous = Container::getInstance();
+        $app = new App(dirname(__DIR__));
+
+        try {
+            (new EnumService($app))->register();
+            $app->config->set(['lang_path' => dirname(__DIR__) . '/tests/lang'], 'lang');
+
+            self::assertSame('管理员', EnumLabel::label(\Initearth\ThinkEnums\tests\fixtures\TestIntEnum::ADMIN));
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
     public function testHttpEndListenerClearsDescriptionCache(): void
     {
         $previous = Container::getInstance();
