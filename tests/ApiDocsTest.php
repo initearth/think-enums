@@ -96,7 +96,7 @@ final class ApiDocsTest extends TestCase
         $apiDir = $root . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'api';
         mkdir($apiDir, 0777, true);
 
-        foreach (['enum-enhance.md', 'enum-i18n.md', 'types.md'] as $name) {
+        foreach (['index.md', 'enum-enhance.md', 'enum-i18n.md', 'types.md'] as $name) {
             copy(dirname(__DIR__) . '/docs/api/' . $name, $apiDir . DIRECTORY_SEPARATOR . $name);
         }
 

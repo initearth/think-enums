@@ -8,6 +8,7 @@ use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\facade\EnumLabel;
 use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\service\EnumService;
 use Initearth\ThinkEnums\support\EnumEnhance;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -21,6 +22,7 @@ function apiDocTargets(): array
         EnumEnhance::class => 'docs/api/enum-enhance.md',
         EnumI18n::class => 'docs/api/enum-i18n.md',
         EnumLabel::class => 'docs/api/enum-i18n.md',
+        EnumService::class => 'docs/api/index.md',
         EnhancedEnum::class => 'docs/api/types.md',
         ResolveMode::class => 'docs/api/types.md',
         HttpStatusCode::class => 'docs/api/types.md',

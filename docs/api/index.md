@@ -23,6 +23,15 @@ use Initearth\ThinkEnums\facade\EnumLabel;
 EnumLabel::label(UserType::ADMINISTRATOR);
 ```
 
+## ThinkPHP 服务
+
+`EnumService` 通过 Composer 的 `extra.think.services` 注册，公开生命周期方法：
+
+- `register(): void`
+- `boot(): void`
+
+它只绑定 `EnumI18n`，并在 `HttpEnd` 事件时清理实例缓存。
+
 ## 可选：生成 PHPDoc 文档
 
 可按需用 phpDocumentor 生成反射文档到 `docs/public/api/generated`：
