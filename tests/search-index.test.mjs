@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import test from 'node:test'
+import { buildSearchEntries, buildSearchIndex, slugifyHeading } from '../docs/.vitepress/search-index.js'
+
+test('slugifyHeading matches VitePress heading anchors', () => {
+  assert.equal(slugifyHeading('1. 定义枚举'), '_1-定义枚举')
+  assert.equal(slugifyHeading('可选：生成 PHPDoc 文档'), '可选-生成-phpdoc-文档')
+  assert.equal(slugifyHeading('Composer 安装'), 'composer-安装')
+  assert.equal(slugifyHeading('EnhancedEnum'), 'enhancedenum')
+})
+
+test('buildSearchEntries emits page and section entries with only three fields', () => {
+  const rootDir = path.resolve('docs')
+  const entries = buildSearchEntries(
+    [
+      {
+        filePath: path.join(rootDir, 'guide', 'demo.md'),
+        raw: [
+          '---',
+          'title: 演示页面',
+          '---',
+          '',
+          '# 演示页面',
+          '',
+          '页面介绍文本。',
+          '',
+          '## 基础查询',
+          '',
+          '第一节内容。',
+          '',
+          '## 基础查询',
+          '',
+          '重复标题内容。',
+        ].join('\n'),
+      },
+    ],
+    rootDir,
+  )
+
+  assert.deepEqual(
+    entries.map((entry) => entry.link),
+    ['/guide/demo', '/guide/demo#基础查询', '/guide/demo#基础查询-1'],
+  )
+  assert.equal(entries[1].text, '演示页面 · 基础查询')
+  assert.ok(entries.every((entry) => Object.keys(entry).sort().join(',') === 'link,summary,text'))
+})
+
+test('buildSearchIndex stays small and contains section anchors', () => {
+  const entries = buildSearchIndex()
+  assert.ok(entries.length > 0)
+  assert.ok(entries.some((entry) => entry.link.includes('#')))
+  assert.ok(entries.every((entry) => Object.keys(entry).sort().join(',') === 'link,summary,text'))
+  assert.ok(JSON.stringify(entries).length < 25 * 1024)
+})

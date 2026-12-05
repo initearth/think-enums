@@ -16,6 +16,7 @@ export function resolveColorScheme(id) {
 
 export function getThemeVars(scheme, isDark) {
   return {
+    'color-scheme': isDark ? 'dark' : 'light',
     '--docs-accent': scheme.accent,
     '--docs-side-bg': scheme.side,
     '--docs-logo-bg': isDark ? scheme.side : scheme.logo,

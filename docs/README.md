@@ -12,6 +12,8 @@ npm run docs:dev      # http://localhost:5173/think-enums/
 npm run docs:build    # 产物在 docs/.vitepress/dist
 npm run docs:preview
 npm run lint          # ESLint + eslint-plugin-vue
+npm run test:docs     # 索引与主题 JS 单测
+npm run check         # diff / lint / 单测 / 构建
 ```
 
 `base` 默认为 `/think-enums/`。如需在本地用根路径预览，可覆盖：
@@ -38,6 +40,8 @@ GitHub Pages 设置为 **Deploy from a branch**，分支 `gh-pages`、目录 `/ 
 `docs/.vitepress/config.js` 顶部常量维护仓库、包名与标题。修改 `REPO` 后，`base` 会随之变化，静态资源路径也会同步调整。
 
 配置直接导出普通对象，没有引入 `defineConfig` 辅助函数；这避免了当前 Windows 环境下 VitePress 1.6.x 构建阶段的模块解析问题，不影响站点功能。
+
+搜索索引由 `docs/.vitepress/search-index.js` 在构建期生成，前端首次打开搜索时按需加载。
 
 ## 主题样式
 

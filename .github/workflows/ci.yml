@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +17,7 @@ jobs:
   quality:
     name: PHP 8.4 / Quality
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -52,6 +54,7 @@ jobs:
   lowest:
     name: PHP 8.4 / Lowest dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -88,6 +91,7 @@ jobs:
   docs:
     name: Docs / Lint & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
@@ -102,8 +106,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check whitespace
+        run: git diff --check
+
       - name: Lint
         run: npm run lint
+
+      - name: Docs JS tests
+        run: npm run test:docs
 
       - name: Build docs
         run: npm run docs:build

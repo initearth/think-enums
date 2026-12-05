@@ -279,10 +279,23 @@ function buildSummary(content = '', keyword = '') {
   return `${start > 0 ? '…' : ''}${fragment}${start + length < content.length ? '…' : ''}`
 }
 
-function renderSearchResults(keyword, listElement) {
+function renderSearchResults(keyword, listElement, options = {}) {
+  const { input = null, status = null } = options
+  const clearActive = () => {
+    listElement.querySelectorAll('a[data-link]').forEach((link) => {
+      link.classList.remove('is-active')
+      link.setAttribute('aria-selected', 'false')
+    })
+    input?.removeAttribute('aria-activedescendant')
+    input?.setAttribute('aria-expanded', 'false')
+  }
+
   if (searchStatus.value !== 'ready') {
-    listElement.innerHTML = `<p class="docs-search-empty">${searchStatus.value === 'error' ? '搜索索引加载失败，请稍后重试' : '搜索索引加载中…'}</p>`
-    return
+    const message = searchStatus.value === 'error' ? '搜索索引加载失败，请稍后重试' : '搜索索引加载中…'
+    listElement.innerHTML = `<p class="docs-search-empty">${escapeHtml(message)}</p>`
+    if (status) status.textContent = message
+    clearActive()
+    return 0
   }
 
   const normalized = keyword.trim().toLowerCase()
@@ -299,10 +312,10 @@ function renderSearchResults(keyword, listElement) {
 
   listElement.innerHTML = items.length
     ? items
-        .map((item) => {
+        .map((item, index) => {
           const summary = buildSummary(item.summary, keyword)
           return `
-            <a href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
+            <a id="docs-search-result-${index}" role="option" aria-selected="false" href="${escapeHtml(withBase(item.link))}" data-link="${escapeHtml(item.link)}"${externalAttrs(item.link)}>
               <span>${escapeHtml(item.text)}</span>
               <code>${escapeHtml(item.link)}</code>
               ${summary ? `<small class="docs-search-summary">${escapeHtml(summary)}</small>` : ''}
@@ -311,6 +324,29 @@ function renderSearchResults(keyword, listElement) {
         })
         .join('')
     : '<p class="docs-search-empty">没有找到匹配页面</p>'
+
+  clearActive()
+  if (status) {
+    if (!normalized) status.textContent = `共 ${items.length} 条文档`
+    else status.textContent = items.length ? `找到 ${items.length} 条结果` : '没有找到匹配页面'
+  }
+  input?.setAttribute('aria-expanded', String(items.length > 0))
+  return items.length
+}
+
+function setActiveSearchResult(input, list, index) {
+  const links = Array.from(list.querySelectorAll('a[data-link]'))
+  if (!links.length) return -1
+
+  const next = ((index % links.length) + links.length) % links.length
+  links.forEach((link, current) => {
+    const active = current === next
+    link.classList.toggle('is-active', active)
+    link.setAttribute('aria-selected', String(active))
+  })
+  input.setAttribute('aria-activedescendant', links[next].id)
+  links[next].scrollIntoView({ block: 'nearest' })
+  return next
 }
 
 function collectHeadings() {
@@ -505,17 +541,50 @@ function openFallbackModal(html, type, onReady) {
 function bindSearch(root, close) {
   const input = root.querySelector('#docs-search-input')
   const list = root.querySelector('#docs-search-results')
+  const status = root.querySelector('#docs-search-status')
   if (!input || !list) return
 
-  renderSearchResults(input.value, list)
+  let activeIndex = -1
+  let debounceTimer = null
+
+  const refresh = () => {
+    activeIndex = -1
+    renderSearchResults(input.value, list, { input, status })
+  }
+  const scheduleRefresh = () => {
+    window.clearTimeout(debounceTimer)
+    debounceTimer = window.setTimeout(() => {
+      if (disposed || !document.contains(list)) return
+      refresh()
+    }, 120)
+  }
+
+  refresh()
   loadSearchItems().then(() => {
     if (disposed || !document.contains(list)) return
-    renderSearchResults(input.value, list)
+    refresh()
   })
 
+  input.addEventListener('input', scheduleRefresh, { signal: lifecycle.signal })
   input.addEventListener(
-    'input',
-    () => renderSearchResults(input.value, list),
+    'keydown',
+    (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const links = list.querySelectorAll('a[data-link]')
+        if (!links.length) return
+        const step = event.key === 'ArrowDown' ? 1 : -1
+        const base = activeIndex < 0 ? (step > 0 ? -1 : links.length) : activeIndex
+        activeIndex = setActiveSearchResult(input, list, base + step)
+        return
+      }
+      if (event.key === 'Enter') {
+        if (!list.querySelector('a[data-link]')) return
+        event.preventDefault()
+        if (activeIndex < 0) activeIndex = setActiveSearchResult(input, list, 0)
+        list.querySelectorAll('a[data-link]')[activeIndex]?.click()
+      }
+    },
     { signal: lifecycle.signal },
   )
   list.addEventListener(
@@ -523,6 +592,7 @@ function bindSearch(root, close) {
     (event) => {
       const link = event.target.closest('a[data-link]')
       if (!link) return
+      window.clearTimeout(debounceTimer)
       close()
     },
     { signal: lifecycle.signal },
@@ -575,8 +645,9 @@ function openSearch() {
 
   const html = `
     <div class="docs-search-layer" role="dialog" aria-modal="true" aria-label="搜索文档">
-      <input id="docs-search-input" type="search" placeholder="搜索文档…" autocomplete="off" aria-label="搜索文档">
-      <div id="docs-search-results" class="docs-search-results"></div>
+      <input id="docs-search-input" type="search" role="combobox" aria-expanded="false" aria-controls="docs-search-results" aria-autocomplete="list" placeholder="搜索文档…" autocomplete="off" aria-label="搜索文档">
+      <p id="docs-search-status" class="docs-search-status" role="status" aria-live="polite"></p>
+      <div id="docs-search-results" class="docs-search-results" role="listbox" aria-label="搜索结果"></div>
     </div>
   `
 
@@ -799,12 +870,12 @@ function sendFeedback(value) {
 }
 
 onMounted(async () => {
-  themeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  themeQuery = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null
   initTheme()
-  themeQuery.addEventListener('change', syncSystemTheme)
-  mobileQuery = window.matchMedia('(max-width: 768px)')
+  themeQuery?.addEventListener?.('change', syncSystemTheme)
+  mobileQuery = window.matchMedia?.('(max-width: 768px)') ?? null
   syncSidebarForViewport()
-  mobileQuery.addEventListener('change', syncSidebarForViewport)
+  mobileQuery?.addEventListener?.('change', syncSidebarForViewport)
   refreshDocsScroller()
   applyDocsEnhancements()
   collectHeadings()
@@ -831,9 +902,9 @@ onBeforeUnmount(() => {
   copyTimerIds.forEach((id) => window.clearTimeout(id))
   copyTimerIds.clear()
   document.querySelector('.docs-toast')?.remove()
-  themeQuery?.removeEventListener('change', syncSystemTheme)
+  themeQuery?.removeEventListener?.('change', syncSystemTheme)
   themeQuery = null
-  mobileQuery?.removeEventListener('change', syncSidebarForViewport)
+  mobileQuery?.removeEventListener?.('change', syncSidebarForViewport)
   mobileQuery = null
   window.removeEventListener('scroll', updateActiveHeading)
   docsScroller?.removeEventListener('scroll', updateActiveHeading)
