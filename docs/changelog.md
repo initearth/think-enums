@@ -11,6 +11,8 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
 ### Added
 
 - `EnumI18n::tryLabel()`：仅在语言包或枚举内置文案命中时返回文案，纯 case 名回退返回 `null`，且不受严格缺文案模式影响，供下游区分「已配置文案」与「仅靠 case 名回退」。
@@ -119,5 +121,6 @@ description: think-enums 各版本的变更记录与升级提示。
 - `EnumEnhance` trait、`EnhancedEnum` 契约、`EnumI18n`、`EnumLabel` 门面、`EnumService`、`ResolveMode`、`HttpStatusCode` 与 `DuplicateValueException`。
 - VitePress 文档站与可复制的 `examples/` 示例。
 
-[Unreleased]: https://github.com/initearth/think-enums/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/initearth/think-enums/compare/v1.3.0...HEAD
 [1.0.0]: https://github.com/initearth/think-enums/releases/tag/v1.0.0
+[1.3.0]: https://github.com/initearth/think-enums/releases/tag/v1.3.0
