@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- CI 的 `CHANGELOG.md` 更新检查由「本次 PR 修改过该文件即放行」升级为「`Unreleased` 段落相对合并基点确有变更且非空」：仅修改历史段落不再放行，完全没动 `CHANGELOG.md` 的 PR 会被明确拒绝。
+- 新增 `skip-changelog` 标签：纯代码或配置改动无需补充 `Unreleased` 条目时，由维护者打此标签放行。
+
 ## [1.3.0] - 2026-12-06
 
 ### Added
