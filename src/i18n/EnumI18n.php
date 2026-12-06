@@ -83,8 +83,7 @@ class EnumI18n
             return $this->cache[$fingerprint] = $label;
         }
 
-        $label = $this->translate($langset, $groupKey, $case)
-            ?? $this->fallback($case, $groupKey, $langset);
+        $label = $this->resolve($langset, $groupKey, $case);
 
         if ($label === null) {
             if ($this->missingLabelMode === self::MODE_STRICT) {
@@ -97,6 +96,37 @@ class EnumI18n
             }
 
             $label = mb_convert_case(str_replace('_', ' ', $case->name), MB_CASE_TITLE, 'UTF-8');
+        }
+
+        if (count($this->cache) >= $this->maxEntries) {
+            unset($this->cache[array_key_first($this->cache)]);
+        }
+
+        return $this->cache[$fingerprint] = $label;
+    }
+
+    /**
+     * 仅在语言包或枚举内置文案命中时返回文案。
+     *
+     * 与 label() 的差异：
+     * - 纯 case 名回退（无任何文案配置）返回 null，而不是格式化后的 case 名；
+     * - 不受 missingLabelMode=strict 影响，永不抛 MissingLabelException。
+     *
+     * 供下游区分「已配置文案」与「仅靠 case 名回退」，避免通过字符串比较反推文案来源。
+     */
+    public function tryLabel(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string
+    {
+        $group       = self::normalizeGroup($case, $group);
+        $langset     = $this->lang->getLangSet();
+        $groupKey    = strtolower($group);
+        $fingerprint = $langset . '|' . $groupKey . '|' . $case::class . '|' . $case->name;
+
+        // 刻意不读 $this->cache：缓存中可能存放的是 case 名回退值，
+        // 直接复用会把「无文案」误判为「有文案」。
+        $label = $this->resolve($langset, $groupKey, $case);
+
+        if ($label === null) {
+            return null;
         }
 
         if (count($this->cache) >= $this->maxEntries) {
@@ -128,6 +158,17 @@ class EnumI18n
     {
         $this->messages = [];
         $this->cache = [];
+    }
+
+    /**
+     * 按「语言包 → 枚举内置文案」顺序解析文案；两者均未命中时返回 null。
+     *
+     * @return string|null 语言包文案、内置文案；均未命中时为 null
+     */
+    private function resolve(string $langset, string $group, \BackedEnum $case): ?string
+    {
+        return $this->translate($langset, $group, $case)
+            ?? $this->fallback($case, $group, $langset);
     }
 
     private function translate(string $langset, string $group, \BackedEnum $case): ?string

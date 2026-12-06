@@ -36,6 +36,29 @@ final class HttpStatusCodeTest extends TestCase
 
     public function testLabelFallsBackToFormattedCaseName(): void
     {
-        self::assertSame('Not Found', HttpStatusCode::NOT_FOUND->label($this->i18n()));
+        self::assertSame('Unavailable For Legal Reasons', HttpStatusCode::UNAVAILABLE_FOR_LEGAL_REASONS->label($this->i18n()));
+    }
+
+    public function testLabelUsesBuiltInDefaultMessages(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('操作成功', HttpStatusCode::OK->label($i18n));
+        self::assertSame('请求的资源不存在', HttpStatusCode::NOT_FOUND->label($i18n));
+        self::assertSame('验证失败', HttpStatusCode::UNPROCESSABLE_ENTITY->label($i18n));
+    }
+
+    public function testDefaultMessagesCoverKnownCaseNames(): void
+    {
+        $messages = HttpStatusCode::defaultMessages();
+        $names    = array_map(static fn (HttpStatusCode $case): string => $case->name, HttpStatusCode::cases());
+
+        self::assertNotSame([], $messages);
+        self::assertSame([], array_values(array_diff(array_keys($messages), $names)));
+    }
+
+    public function testDefaultMessagesAreEmptyForOtherGroups(): void
+    {
+        self::assertSame([], HttpStatusCode::defaultMessages('custom'));
     }
 }

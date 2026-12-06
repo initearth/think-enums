@@ -6,7 +6,10 @@
 
 ### Added
 
+- `EnumI18n::tryLabel()`：仅在语言包或枚举内置文案命中时返回文案，纯 case 名回退返回 `null`，且不受严格缺文案模式影响，供下游区分「已配置文案」与「仅靠 case 名回退」。
+- `HttpStatusCode::MESSAGES` 常量与 `HttpStatusCode::defaultMessages()`：内置常用 HTTP 状态码的中文文案，按 case name 索引，语言包按 case 名覆盖即可实现多语言。
 - 覆盖测试：空分组回退、内置文案大小写与非法返回、非法语言条目、`maxSnapshots` 校验、零 case 枚举、空列表比较、标记接口与顶层 `lang_path`。
+- 覆盖测试：内置文案内容与 case 名回退值相同时 `tryLabel()` 仍返回文案，锁定下游响应类库依赖的契约。
 - `tests/fixtures/` 新增 `EmptyGroupEnum`、`ZeroCaseEnum`、`InvalidDefaultMessageEnum`、`NonArrayDefaultMessageEnum` 夹具。
 - `tests/TestCase.php` 测试基类，集中提供 ThinkPHP 语言实例与 `EnumI18n` 构造入口。
 - `cs-fix` / `cs-check` composer 脚本别名，对齐官方扩展包工程范式。
@@ -45,6 +48,7 @@
 
 ### Changed
 
+- `HttpStatusCode` 由「不内置文案」改为「内置常用状态码中文文案」：未在语言包中覆盖的 case，`label()` 返回内置文案而非格式化后的 case 名（如 `NOT_FOUND` 由 `Not Found` 变为 `请求的资源不存在`）；其余 case 行为不变。需要其它语言时在语言包中按 case 名覆盖。
 - 分组归一化收敛到 `EnumI18n` 单一实现，修复 `case->label()` 与 `$i18n->label()` 在空 `defaultGroup()` 下行为分叉。
 - `defaultMessages()` 的 case 键改为大小写不敏感（精确匹配优先），与语言包规则一致。
 - 顶层 `lang_path` 配置改为从完整配置读取，修复字符串值触发 `Config::pull(): array` 类型错误的问题。

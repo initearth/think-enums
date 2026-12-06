@@ -25,8 +25,32 @@ public function __construct(Lang $lang, string $langPath, int $maxEntries = 256,
 | 方法 | 说明 |
 | --- | --- |
 | `label(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string` | 按语言包、内置文案、case 名回退解析描述 |
+| `tryLabel(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string` | 仅在语言包或内置文案命中时返回文案；纯 case 名回退返回 null |
 | `clear(): void` | 清空描述缓存与语言文件快照 |
 | `setInvalidEntryListener(?\Closure $listener, bool $throwOnInvalid = false): void` | 注册非法翻译条目诊断，可选开启严格抛错 |
+
+## label() 与 tryLabel() 的差异
+
+`label()` 永远返回字符串，无法区分「配置了文案」与「仅靠 case 名回退」。`tryLabel()` 用于区分这两种情况：
+
+| 场景 | `label()` | `tryLabel()` |
+| --- | --- | --- |
+| 语言包命中 | 返回文案 | 返回文案 |
+| 枚举内置文案命中 | 返回文案 | 返回文案 |
+| 均未命中 | 返回格式化后的 case 名 | 返回 `null` |
+| `missingLabelMode=strict` 且未命中 | 抛 `MissingLabelException` | 返回 `null`，不抛异常 |
+
+下游包（如响应类库）需要判断「是否存在真正的文案」时，应使用 `tryLabel()`，避免通过比较字符串反推文案来源 —— 后者在译文恰好等于格式化 case 名时会误判，在非 ASCII case 名上还会因大小写规则不一致而漏判。
+
+```php
+use Initearth\ThinkEnums\i18n\EnumI18n;
+
+$label = $i18n->tryLabel(UserType::ADMINISTRATOR);
+
+if ($label === null) {
+    // 没有配置任何文案，由调用方决定兜底策略
+}
+```
 
 ## 描述解析顺序
 

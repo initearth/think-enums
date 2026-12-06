@@ -16,6 +16,7 @@ use Initearth\ThinkEnums\tests\fixtures\NonArrayDefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
+use Initearth\ThinkEnums\tests\fixtures\TitleCaseMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\UnicodeNameEnum;
 
 final class EnumI18nTest extends TestCase
@@ -410,5 +411,68 @@ final class EnumI18nTest extends TestCase
         $this->expectExceptionMessage('cache limits must be positive integers');
 
         new EnumI18n($this->lang(), __DIR__ . '/lang', 256, 0);
+    }
+
+    public function testTryLabelReturnsLanguagePackText(): void
+    {
+        self::assertSame('管理员', $this->i18n()->tryLabel(TestIntEnum::ADMIN));
+    }
+
+    public function testTryLabelReturnsDefaultMessagesText(): void
+    {
+        self::assertSame('就绪', $this->i18n()->tryLabel(DefaultMessageEnum::READY));
+    }
+
+    public function testTryLabelReturnsNullWhenOnlyCaseNameFallbackExists(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('Http Not Found', $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND));
+        self::assertNull($i18n->tryLabel(NoTranslationEnum::HTTP_NOT_FOUND));
+    }
+
+    public function testTryLabelReturnsNullForNonAsciiCaseName(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('Café', $i18n->label(UnicodeNameEnum::CAFÉ));
+        self::assertNull($i18n->tryLabel(UnicodeNameEnum::CAFÉ));
+    }
+
+    public function testTryLabelDoesNotThrowInStrictMode(): void
+    {
+        $i18n = new EnumI18n($this->lang(), __DIR__ . '/lang', missingLabelMode: 'strict');
+
+        self::assertNull($i18n->tryLabel(NoTranslationEnum::HTTP_NOT_FOUND));
+
+        $this->expectException(MissingLabelException::class);
+        $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND);
+    }
+
+    public function testTryLabelAfterLabelDoesNotReturnCachedFallback(): void
+    {
+        $i18n = $this->i18n();
+
+        self::assertSame('Http Not Found', $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND));
+
+        $cache = (new \ReflectionProperty(EnumI18n::class, 'cache'))->getValue($i18n);
+        self::assertNotSame([], $cache, 'label() 应已把 case 名回退值写入缓存');
+
+        self::assertNull($i18n->tryLabel(NoTranslationEnum::HTTP_NOT_FOUND));
+    }
+
+    public function testTryLabelReturnsNullWhenGroupHasNoEntries(): void
+    {
+        self::assertNull($this->i18n()->tryLabel(NoTranslationEnum::READY, 'group-without-entries'));
+    }
+
+    public function testTryLabelReturnsTextEqualToCaseNameFallback(): void
+    {
+        // 文案内容恰好等于 case 名格式化结果时，仍属于「已配置文案」，
+        // 不得因字符串相等而被判为未配置（下游适配器依赖该契约）。
+        $i18n = $this->i18n();
+
+        self::assertSame('Ready', $i18n->label(TitleCaseMessageEnum::READY));
+        self::assertSame('Ready', $i18n->tryLabel(TitleCaseMessageEnum::READY));
     }
 }

@@ -169,6 +169,12 @@ enum UserType: int implements EnhancedEnum
 
 `$group` 传入时已归一化为小写，可按分组返回不同文案。`defaultMessages()` 的 case 键大小写不敏感（精确匹配优先），与语言包规则一致。
 
+需要区分「配置了文案」与「仅靠 case 名回退」时，用 `tryLabel()`：它在语言包与内置文案均未命中时返回 `null`，且不受严格模式影响。
+
+```php
+$label = $i18n->tryLabel(UserType::ADMINISTRATOR); // 有文案返回文案，否则 null
+```
+
 ### 多语言
 
 #### 语言文件
@@ -335,7 +341,7 @@ case name 天然唯一，因此重复值的描述仍可通过语言包或 `defau
 
 ### HttpStatusCode
 
-内置常用 HTTP 状态码，case 使用语义化名称。该枚举不内置文案，默认回退为格式化后的 case 名，本地化交由语言包：
+内置常用 HTTP 状态码，case 使用语义化名称。该枚举内置常用状态码的中文文案，未在语言包中覆盖的 case 回退到内置文案，其余 case 回退为格式化后的 case 名；需要其它语言时在语言包中按 case 名覆盖即可：
 
 ```php
 use Initearth\ThinkEnums\enums\HttpStatusCode;
@@ -347,6 +353,8 @@ HttpStatusCode::FOUND->isRedirect();                    // true
 HttpStatusCode::INTERNAL_SERVER_ERROR->isServerError(); // true
 
 HttpStatusCode::fromValue(404);                         // HttpStatusCode::NOT_FOUND
+
+HttpStatusCode::defaultMessages()['NOT_FOUND'];         // 请求的资源不存在
 ```
 
 ### 与消费方解耦

@@ -71,8 +71,9 @@ UserType::toSelectArray($i18n, 'enums', DuplicatePolicy::SKIP);
 | `isRedirect(): bool` | 是否 3xx |
 | `isClientError(): bool` | 是否 4xx |
 | `isServerError(): bool` | 是否 5xx |
+| `defaultMessages(string $group = EnhancedEnum::DEFAULT_GROUP): array` | 内置中文文案，按 case name 索引 |
 
-该枚举不内置文案，默认回退为格式化后的 case 名，本地化交由语言包：
+该枚举内置常用状态码的中文文案，未在语言包中覆盖的 case 回退到内置文案；其余 case 回退为格式化后的 case 名。需要其它语言时在语言包（`<语言路径>/<语言集>/enums.php`）中按 case 名覆盖即可：
 
 ```php
 use Initearth\ThinkEnums\enums\HttpStatusCode;
@@ -84,7 +85,11 @@ HttpStatusCode::FOUND->isRedirect();                    // true
 HttpStatusCode::INTERNAL_SERVER_ERROR->isServerError(); // true
 
 HttpStatusCode::fromValue(404);                         // HttpStatusCode::NOT_FOUND
+
+HttpStatusCode::defaultMessages()['NOT_FOUND'];         // 请求的资源不存在
 ```
+
+内置文案同时通过 `MESSAGES` 常量公开，按 case name 索引，便于宿主项目核对与复用。
 
 ## DuplicateValueException
 

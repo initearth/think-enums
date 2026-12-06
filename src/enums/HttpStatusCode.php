@@ -10,12 +10,45 @@ use Initearth\ThinkEnums\support\EnumEnhance;
 /**
  * 常用 HTTP 状态码枚举，码值取自 Symfony HttpFoundation Response。
  *
- * 不内置文案：描述默认回退为格式化后的 case 名（如 NOT_FOUND => "Not Found"），
- * 需要本地化时在语言包中按 case 名覆盖。
+ * 内置中文文案：未在语言包中覆盖的 case 回退到 defaultMessages()；
+ * 需要其它语言时在语言包（<语言路径>/<语言集>/enums.php）中按 case 名覆盖即可。
  */
 enum HttpStatusCode: int implements EnhancedEnum
 {
     use EnumEnhance;
+
+    /**
+     * 内置中文文案，按 case name 索引。
+     *
+     * 语言包按 case 名覆盖，优先级高于本表。
+     */
+    public const array MESSAGES = [
+        'CONTINUE'                  => '继续',
+        'SWITCHING_PROTOCOLS'       => '切换协议',
+        'OK'                        => '操作成功',
+        'CREATED'                   => '创建成功',
+        'ACCEPTED'                  => '已接受',
+        'NO_CONTENT'                => '处理成功',
+        'MOVED_PERMANENTLY'         => '永久重定向',
+        'FOUND'                     => '临时重定向',
+        'NOT_MODIFIED'              => '未修改',
+        'BAD_REQUEST'               => '请求参数错误',
+        'UNAUTHORIZED'              => '未登录或登录已过期',
+        'FORBIDDEN'                 => '没有访问权限',
+        'NOT_FOUND'                 => '请求的资源不存在',
+        'METHOD_NOT_ALLOWED'        => '请求方法不允许',
+        'REQUEST_TIMEOUT'           => '请求超时',
+        'CONFLICT'                  => '数据冲突',
+        'REQUEST_ENTITY_TOO_LARGE'  => '上传内容过大',
+        'UNSUPPORTED_MEDIA_TYPE'    => '不支持的媒体类型',
+        'UNPROCESSABLE_ENTITY'      => '验证失败',
+        'TOO_MANY_REQUESTS'         => '请求过于频繁',
+        'INTERNAL_SERVER_ERROR'     => '服务器内部错误',
+        'NOT_IMPLEMENTED'           => '服务未实现',
+        'BAD_GATEWAY'               => '网关错误',
+        'SERVICE_UNAVAILABLE'       => '服务暂不可用',
+        'GATEWAY_TIMEOUT'           => '网关超时',
+    ];
 
     /**
      * 返回状态码类别：1xx => 1、2xx => 2，依此类推。
@@ -43,6 +76,16 @@ enum HttpStatusCode: int implements EnhancedEnum
     public function isServerError(): bool
     {
         return $this->statusClass() === 5;
+    }
+
+    /**
+     * 内置文案，按 case name 索引；语言包按 case 名覆盖，优先级更高。
+     *
+     * @return array<string, string>
+     */
+    public static function defaultMessages(string $group = EnhancedEnum::DEFAULT_GROUP): array
+    {
+        return $group === EnhancedEnum::DEFAULT_GROUP ? self::MESSAGES : [];
     }
 
     case CONTINUE = 100;
