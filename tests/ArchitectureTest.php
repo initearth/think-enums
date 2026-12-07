@@ -23,6 +23,7 @@ final class ArchitectureTest extends TestCase
 
     private const INTERNAL_CONSUMERS = [
         'internal/EnumIndex.php',
+        'i18n/EnumI18n.php',
         'support/EnumEnhance.php',
     ];
 

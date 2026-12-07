@@ -12,7 +12,7 @@ description: EnumI18n 构造函数、描述解析顺序、缓存配置与门面�
 public function __construct(Lang $lang, string $langPath, int $maxEntries = 256, int $maxSnapshots = 32, string $missingLabelMode = 'fallback');
 ```
 
-参数在构造函数中提升为 `private readonly` 属性：
+构造参数用于初始化内部协作者；其中 `$lang` 与 `$missingLabelMode` 保留为 `private readonly` 属性：
 
 - `$lang`：ThinkPHP 的 `think\Lang` 实例
 - `$langPath`：语言文件根目录，服务默认绑定为 `<应用目录>/lang`（可通过 `lang.lang_path` 或顶层 `lang_path` 配置覆盖）
@@ -83,7 +83,7 @@ protected function load(string $langset, string $group): array
 }
 ```
 
-返回值与语言文件保持一致即可；`EnumI18n` 会在 `load()` 之后统一做大小写归一化和合法性过滤，键名无需预先转小写。
+返回值与语言文件保持一致即可；`EnumI18n` 会在 `load()` 之后交给 `LabelResolver` 统一做大小写归一化和合法性过滤，键名无需预先转小写。
 
 ## 非法条目诊断
 

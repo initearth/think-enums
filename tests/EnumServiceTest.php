@@ -6,6 +6,8 @@ namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\facade\EnumLabel;
 use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\internal\LabelCache;
+use Initearth\ThinkEnums\internal\TranslationSource;
 use Initearth\ThinkEnums\service\EnumService;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
@@ -18,9 +20,10 @@ final class EnumServiceTest extends TestCase
 {
     private function langPath(EnumI18n $i18n): string
     {
-        $property = new \ReflectionProperty(EnumI18n::class, 'langPath');
+        $source = (new \ReflectionProperty(EnumI18n::class, 'source'))->getValue($i18n);
+        self::assertInstanceOf(TranslationSource::class, $source);
 
-        return (string) $property->getValue($i18n);
+        return (string) (new \ReflectionProperty(TranslationSource::class, 'langPath'))->getValue($source);
     }
 
     public function testComposerDeclaresThinkServiceWithoutConfig(): void
@@ -154,14 +157,13 @@ final class EnumServiceTest extends TestCase
         try {
             (new EnumService($app))->boot();
 
-            $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
-            $reflection->setValue($resolver, ['占用' => '值']);
-            self::assertCount(1, $reflection->getValue($resolver));
+            $this->setLabelItems($resolver, ['占用' => '值']);
+            self::assertCount(1, $this->labelItems($resolver));
 
             self::assertIsCallable($listener);
             $listener();
 
-            self::assertSame([], $reflection->getValue($resolver));
+            self::assertSame([], $this->labelItems($resolver));
         } finally {
             Container::setInstance($previous);
         }
@@ -231,14 +233,36 @@ final class EnumServiceTest extends TestCase
         try {
             (new EnumService($app))->boot();
 
-            $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
-            $reflection->setValue($resolver, ['占用' => '值']);
+            $this->setLabelItems($resolver, ['占用' => '值']);
 
             $app->event->trigger(HttpEnd::class);
 
-            self::assertSame([], $reflection->getValue($resolver));
+            self::assertSame([], $this->labelItems($resolver));
         } finally {
             Container::setInstance($previous);
         }
+    }
+
+    private function labelCache(EnumI18n $i18n): LabelCache
+    {
+        $cache = (new \ReflectionProperty(EnumI18n::class, 'labels'))->getValue($i18n);
+        self::assertInstanceOf(LabelCache::class, $cache);
+
+        return $cache;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function labelItems(EnumI18n $i18n): array
+    {
+        $items = (new \ReflectionProperty(LabelCache::class, 'items'))->getValue($this->labelCache($i18n));
+        self::assertIsArray($items);
+
+        return $items;
+    }
+
+    /** @param array<array-key, mixed> $items */
+    private function setLabelItems(EnumI18n $i18n, array $items): void
+    {
+        (new \ReflectionProperty(LabelCache::class, 'items'))->setValue($this->labelCache($i18n), $items);
     }
 }

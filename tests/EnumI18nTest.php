@@ -7,6 +7,8 @@ namespace Initearth\ThinkEnums\tests;
 use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
 use Initearth\ThinkEnums\exception\MissingLabelException;
 use Initearth\ThinkEnums\i18n\EnumI18n;
+use Initearth\ThinkEnums\internal\LabelCache;
+use Initearth\ThinkEnums\internal\SnapshotStore;
 use Initearth\ThinkEnums\tests\fixtures\CustomGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
@@ -141,12 +143,11 @@ final class EnumI18nTest extends TestCase
         $i18n = $this->i18n();
         $i18n->label(TestIntEnum::ADMIN);
 
-        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
-        self::assertNotSame([], $reflection->getValue($i18n));
+        self::assertNotSame([], $this->snapshotItems($i18n));
 
         $i18n->clear();
 
-        self::assertSame([], $reflection->getValue($i18n));
+        self::assertSame([], $this->snapshotItems($i18n));
     }
 
     public function testNonArrayLanguageFileIsIgnored(): void
@@ -159,12 +160,15 @@ final class EnumI18nTest extends TestCase
         $i18n = $this->i18n();
         $i18n->label(TestIntEnum::ADMIN);
 
-        $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
-        $reflection->setValue($i18n, array_fill(0, 256, '占用'));
+        $entries = [];
+        for ($i = 0; $i < 256; $i++) {
+            $entries['filler-' . $i] = '占用';
+        }
+        $this->setLabelItems($i18n, $entries);
 
         $i18n->label(TestIntEnum::ADMIN);
 
-        self::assertCount(256, $reflection->getValue($i18n));
+        self::assertCount(256, $this->labelItems($i18n));
     }
 
     public function testCacheEvictsLeastRecentlyUsedEntry(): void
@@ -177,8 +181,7 @@ final class EnumI18nTest extends TestCase
             $entries['filler-' . $i] = '填充';
         }
 
-        $reflection = new \ReflectionProperty(EnumI18n::class, 'cache');
-        $reflection->setValue($i18n, $entries);
+        $this->setLabelItems($i18n, $entries);
 
         // 命中一次，$fingerprint 被提升为最近使用。
         self::assertSame('旧的', $i18n->label(TestIntEnum::ADMIN));
@@ -186,7 +189,7 @@ final class EnumI18nTest extends TestCase
         // 新增条目触发淘汰，应淘汰最久未使用的 filler-0。
         $i18n->label(TestIntEnum::MODERATOR);
 
-        $cache = $reflection->getValue($i18n);
+        $cache = $this->labelItems($i18n);
         self::assertArrayHasKey($fingerprint, $cache);
         self::assertArrayNotHasKey('filler-0', $cache);
         self::assertCount(256, $cache);
@@ -207,8 +210,7 @@ final class EnumI18nTest extends TestCase
             $lang->setLangSet('zh-cn');
         }
 
-        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
-        self::assertCount($max, $reflection->getValue($i18n));
+        self::assertCount($max, $this->snapshotItems($i18n));
     }
 
     public function testLanguageFileSnapshotsEvictLeastRecentlyUsed(): void
@@ -216,7 +218,6 @@ final class EnumI18nTest extends TestCase
         $lang = $this->lang();
         $i18n = $this->i18n();
         $max = (new \ReflectionClassConstant(EnumI18n::class, 'DEFAULT_MAX_SNAPSHOTS'))->getValue();
-        $reflection = new \ReflectionProperty(EnumI18n::class, 'messages');
 
         try {
             for ($i = 0; $i < $max; $i++) {
@@ -225,14 +226,14 @@ final class EnumI18nTest extends TestCase
             }
 
             // 清空描述缓存，确保 label() 走到语言快照的 LRU 提升逻辑。
-            (new \ReflectionProperty(EnumI18n::class, 'cache'))->setValue($i18n, []);
+            $this->setLabelItems($i18n, []);
             $lang->setLangSet('snapshot-0');
             $i18n->label(TestIntEnum::ADMIN);
 
             $lang->setLangSet('snapshot-new');
             $i18n->label(TestIntEnum::ADMIN);
 
-            $snapshots = $reflection->getValue($i18n);
+            $snapshots = $this->snapshotItems($i18n);
             self::assertArrayHasKey('snapshot-0|enums', $snapshots);
             self::assertArrayNotHasKey('snapshot-1|enums', $snapshots);
             self::assertCount($max, $snapshots);
@@ -249,7 +250,7 @@ final class EnumI18nTest extends TestCase
         $i18n->label(TestIntEnum::MODERATOR);
         $i18n->label(TestIntEnum::SUBSCRIBER);
 
-        self::assertCount(2, (new \ReflectionProperty(EnumI18n::class, 'cache'))->getValue($i18n));
+        self::assertCount(2, $this->labelItems($i18n));
     }
 
     public function testStrictMissingLabelModeThrows(): void
@@ -457,8 +458,7 @@ final class EnumI18nTest extends TestCase
 
         self::assertSame('Http Not Found', $i18n->label(NoTranslationEnum::HTTP_NOT_FOUND));
 
-        $cache = (new \ReflectionProperty(EnumI18n::class, 'cache'))->getValue($i18n);
-        self::assertNotSame([], $cache, 'label() 应已把 case 名回退值写入缓存');
+        self::assertNotSame([], $this->labelItems($i18n), 'label() 应已写入解析结果缓存');
 
         self::assertNull($i18n->tryLabel(NoTranslationEnum::HTTP_NOT_FOUND));
     }
@@ -476,5 +476,45 @@ final class EnumI18nTest extends TestCase
 
         self::assertSame('Ready', $i18n->label(TitleCaseMessageEnum::READY));
         self::assertSame('Ready', $i18n->tryLabel(TitleCaseMessageEnum::READY));
+    }
+
+    private function snapshotStore(EnumI18n $i18n): SnapshotStore
+    {
+        $store = (new \ReflectionProperty(EnumI18n::class, 'snapshots'))->getValue($i18n);
+        self::assertInstanceOf(SnapshotStore::class, $store);
+
+        return $store;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function snapshotItems(EnumI18n $i18n): array
+    {
+        $items = (new \ReflectionProperty(SnapshotStore::class, 'items'))->getValue($this->snapshotStore($i18n));
+        self::assertIsArray($items);
+
+        return $items;
+    }
+
+    private function labelCache(EnumI18n $i18n): LabelCache
+    {
+        $cache = (new \ReflectionProperty(EnumI18n::class, 'labels'))->getValue($i18n);
+        self::assertInstanceOf(LabelCache::class, $cache);
+
+        return $cache;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function labelItems(EnumI18n $i18n): array
+    {
+        $items = (new \ReflectionProperty(LabelCache::class, 'items'))->getValue($this->labelCache($i18n));
+        self::assertIsArray($items);
+
+        return $items;
+    }
+
+    /** @param array<array-key, mixed> $items */
+    private function setLabelItems(EnumI18n $i18n, array $items): void
+    {
+        (new \ReflectionProperty(LabelCache::class, 'items'))->setValue($this->labelCache($i18n), $items);
     }
 }
