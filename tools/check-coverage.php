@@ -3,18 +3,30 @@
 declare(strict_types=1);
 
 /**
+ * 读取 Clover 报告中的项目级覆盖率指标。
+ *
+ * Clover 里每个文件、每个类都带一份 <metrics>，项目汇总的那份是
+ * <project> 的直接子节点；只取首个 <metrics> 会拿到单个类的数字，
+ * 让覆盖率门禁形同虚设。
+ *
  * @return array<string, array{total: int, covered: int, percent: float}>|null
  */
 function coverageAllMetricsFromXml(string $xml): ?array
 {
-    if (preg_match('/<metrics\b([^>]*)>/', $xml, $matches) !== 1) {
+    $document = new DOMDocument();
+    $previous = libxml_use_internal_errors(true);
+    $loaded   = $document->loadXML($xml);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+
+    if ($loaded !== true) {
         return null;
     }
 
-    preg_match_all('/([A-Za-z_]+)="([^"]*)"/', $matches[1], $attributes, PREG_SET_ORDER);
-    $values = [];
-    foreach ($attributes as $attribute) {
-        $values[$attribute[1]] = $attribute[2];
+    $projects = $document->getElementsByTagName('project');
+    $project  = $projects->item(0);
+    if (!$project instanceof DOMElement) {
+        return null;
     }
 
     $keys = [
@@ -25,12 +37,20 @@ function coverageAllMetricsFromXml(string $xml): ?array
 
     $metrics = [];
     foreach ($keys as $name => [$totalKey, $coveredKey]) {
-        if (!isset($values[$totalKey], $values[$coveredKey])) {
+        $element = null;
+        foreach ($project->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->tagName === 'metrics' && $child->hasAttribute($totalKey)) {
+                $element = $child;
+                break;
+            }
+        }
+
+        if ($element === null) {
             continue;
         }
 
-        $total = (int) $values[$totalKey];
-        $covered = (int) $values[$coveredKey];
+        $total = (int) $element->getAttribute($totalKey);
+        $covered = (int) $element->getAttribute($coveredKey);
         if ($total < 0 || $covered < 0 || $covered > $total) {
             return null;
         }

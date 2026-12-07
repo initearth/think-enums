@@ -11,6 +11,14 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ## [Unreleased]
 
+### Added
+
+- `EnumI18n::langset(): string`：返回当前语言集，供下游基于本实例做结果缓存时构造完整缓存键，避免切换语言后命中旧语言文案。
+
+### Fixed
+
+- `tools/check-coverage.php` 改为读取 `<project>` 直接子节点的项目级 `<metrics>`：此前取首个 `<metrics>` 实际读到单个类的指标，项目整体覆盖率即使跌到 20% 门禁也会通过；测试夹具同步改为真实 Clover 结构（类级/文件级在前、项目级在最后）。
+
 ### Changed
 
 - CI 的 `CHANGELOG.md` 更新检查由「本次 PR 修改过该文件即放行」升级为「`Unreleased` 段落相对合并基点确有变更且非空」：仅修改历史段落不再放行，完全没动 `CHANGELOG.md` 的 PR 会被明确拒绝。

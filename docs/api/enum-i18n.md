@@ -26,6 +26,7 @@ public function __construct(Lang $lang, string $langPath, int $maxEntries = 256,
 | --- | --- |
 | `label(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): string` | 按语言包、内置文案、case 名回退解析描述 |
 | `tryLabel(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string` | 仅在语言包或内置文案命中时返回文案；纯 case 名回退返回 null |
+| `langset(): string` | 当前语言集；下游基于本实例做结果缓存时应纳入缓存键 |
 | `clear(): void` | 清空描述缓存与语言文件快照 |
 | `setInvalidEntryListener(?\Closure $listener, bool $throwOnInvalid = false): void` | 注册非法翻译条目诊断，可选开启严格抛错 |
 

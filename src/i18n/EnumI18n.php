@@ -152,6 +152,17 @@ class EnumI18n
     }
 
     /**
+     * 当前语言集。
+     *
+     * 供下游基于本实例做结果缓存时构造完整缓存键：
+     * 语言集是文案解析的关键维度，仅用分组名会让切换语言后命中旧文案。
+     */
+    public function langset(): string
+    {
+        return $this->lang->getLangSet();
+    }
+
+    /**
      * 清空实例内的语言文件快照与描述缓存。
      */
     public function clear(): void

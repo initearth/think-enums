@@ -96,8 +96,9 @@ final class CoverageCheckTest extends TestCase
         int $conditionals = 20,
         int $coveredConditionals = 20
     ): string {
+        // 真实 PHPUnit Clover 报告：类级/文件级 <metrics> 在前，项目级 <metrics> 是 <project> 的直接子节点且在最后。
         return sprintf(
-            '<?xml version="1.0"?><coverage><project><metrics statements="%d" coveredstatements="%d" methods="%d" coveredmethods="%d" conditionals="%d" coveredconditionals="%d"/></project></coverage>',
+            '<?xml version="1.0"?><coverage><project><file name="src/Foo.php"><class name="Foo"><metrics statements="2" coveredstatements="2" methods="1" coveredmethods="1" conditionals="1" coveredconditionals="1"/></class><metrics statements="2" coveredstatements="2" methods="1" coveredmethods="1" conditionals="1" coveredconditionals="1"/></file><metrics statements="%d" coveredstatements="%d" methods="%d" coveredmethods="%d" conditionals="%d" coveredconditionals="%d"/></project></coverage>',
             $statements,
             $coveredStatements,
             $methods,

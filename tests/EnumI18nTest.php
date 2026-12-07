@@ -47,9 +47,11 @@ final class EnumI18nTest extends TestCase
 
         try {
             $lang->setLangSet('zh-cn');
+            self::assertSame('zh-cn', $i18n->langset());
             self::assertSame('管理员', $i18n->label(TestIntEnum::ADMIN));
 
             $lang->setLangSet('en');
+            self::assertSame('en', $i18n->langset());
             self::assertSame('Administrator', $i18n->label(TestIntEnum::ADMIN));
         } finally {
             $lang->setLangSet('zh-cn');

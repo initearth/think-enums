@@ -30,6 +30,6 @@ final class CoverageCalibrationTest extends TestCase
 
     private static function xml(): string
     {
-        return '<?xml version="1.0"?><coverage><project><metrics statements="100" coveredstatements="82" methods="50" coveredmethods="43" conditionals="200" coveredconditionals="130"/></project></coverage>';
+        return '<?xml version="1.0"?><coverage><project><file name="src/Foo.php"><class name="Foo"><metrics statements="5" coveredstatements="5" methods="2" coveredmethods="2" conditionals="3" coveredconditionals="3"/></class><metrics statements="5" coveredstatements="5" methods="2" coveredmethods="2" conditionals="3" coveredconditionals="3"/></file><metrics statements="100" coveredstatements="82" methods="50" coveredmethods="43" conditionals="200" coveredconditionals="130"/></project></coverage>';
     }
 }
