@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-07
+
 ### Added
 
 - `Initearth\ThinkEnums\contract\EnumLabeler`：由 `EnumI18n` 直接实现，统一以 `tryLabel()` 返回真实配置文案。
@@ -155,8 +157,9 @@
 - `EnumEnhance` trait、`EnhancedEnum` 契约、`EnumI18n`、`EnumLabel` 门面、`EnumService`、`ResolveMode`、`HttpStatusCode` 与 `DuplicateValueException`。
 - VitePress 文档站与可复制的 `examples/` 示例。
 
-[Unreleased]: https://github.com/initearth/think-enums/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/initearth/think-enums/compare/v2.0.0...HEAD
 [1.3.0]: https://github.com/initearth/think-enums/releases/tag/v1.3.0
 [1.2.0]: https://github.com/initearth/think-enums/releases/tag/1.2.0
 [1.0.0]: https://github.com/initearth/think-enums/releases/tag/v1.0.0
 [1.4.0]: https://github.com/initearth/think-enums/releases/tag/v1.4.0
+[2.0.0]: https://github.com/initearth/think-enums/releases/tag/v2.0.0
