@@ -123,6 +123,7 @@ int(1)
 | --- | --- |
 | `EnumEnhance` | `Initearth\ThinkEnums\support\EnumEnhance` |
 | `EnhancedEnum` | `Initearth\ThinkEnums\contract\EnhancedEnum` |
+| `EnumLabeler` | `Initearth\ThinkEnums\contract\EnumLabeler` |
 | `EnumI18n` | `Initearth\ThinkEnums\i18n\EnumI18n` |
 | `EnumLabel` | `Initearth\ThinkEnums\facade\EnumLabel` |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` |

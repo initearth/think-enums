@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initearth\ThinkEnums\i18n;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\exception\MissingLabelException;
 use Initearth\ThinkEnums\internal\DiagnosticSink;
 use Initearth\ThinkEnums\internal\LabelCache;
@@ -28,7 +29,7 @@ use think\Lang;
  * LabelCache 缓存解析结果，LabelResolver 执行解析，DiagnosticSink 统一诊断出口。
  * 子类可覆盖 load() 接入其它翻译源。
  */
-class EnumI18n
+class EnumI18n implements EnumLabeler
 {
     private const int DEFAULT_MAX_ENTRIES = 256;
 
@@ -105,14 +106,6 @@ class EnumI18n
     public function tryLabel(\BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string
     {
         return $this->resolveLabel($case, $group);
-    }
-
-    /**
-     * 当前语言集。
-     */
-    public function langset(): string
-    {
-        return $this->lang->getLangSet();
     }
 
     /**

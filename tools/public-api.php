@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
+use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
 use Initearth\ThinkEnums\enums\ResolveMode;
@@ -33,6 +34,12 @@ function publicApiTypes(): array
             'class' => EnhancedEnum::class,
             'doc' => 'docs/api/types.md',
             'summary' => '可选类型契约',
+            'link' => './types.md',
+        ],
+        [
+            'class' => EnumLabeler::class,
+            'doc' => 'docs/api/types.md',
+            'summary' => '权威枚举文案契约',
             'link' => './types.md',
         ],
         [

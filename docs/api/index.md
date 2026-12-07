@@ -12,6 +12,7 @@ description: think-enums 公开类型与 API 文档导航。
 | --- | --- | --- |
 | [EnumEnhance](./enum-enhance.md) | `Initearth\ThinkEnums\support\EnumEnhance` | 枚举语义 trait |
 | [EnhancedEnum](./types.md) | `Initearth\ThinkEnums\contract\EnhancedEnum` | 可选类型契约 |
+| [EnumLabeler](./types.md) | `Initearth\ThinkEnums\contract\EnumLabeler` | 权威枚举文案契约 |
 | [EnumI18n](./enum-i18n.md) | `Initearth\ThinkEnums\i18n\EnumI18n` | 多语言描述服务 |
 | [EnumLabel](./enum-i18n.md) | `Initearth\ThinkEnums\facade\EnumLabel` | 静态门面 |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` | ThinkPHP 服务 |

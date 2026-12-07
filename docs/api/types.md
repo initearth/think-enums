@@ -25,6 +25,19 @@ interface EnhancedEnum
 
 契约定义了 `EnhancedEnum::DEFAULT_GROUP` 常量，以及 `label()`、`defaultGroup()` 与 `defaultMessages()` 方法签名。`defaultGroup()` 默认读取枚举自身的 `DEFAULT_GROUP` 常量，也可直接覆写来自定义默认语言分组。
 
+## EnumLabeler
+
+`Initearth\ThinkEnums\contract\EnumLabeler` 是权威枚举文案契约，由 `EnumI18n` 实现。
+
+```php
+interface EnumLabeler
+{
+    public function tryLabel(BackedEnum $case, string $group = EnhancedEnum::DEFAULT_GROUP): ?string;
+}
+```
+
+`tryLabel()` 只返回语言包或枚举内置文案；未配置时返回 `null`，不返回 case 名回退值。
+
 ## ResolveMode
 
 `Initearth\ThinkEnums\enums\ResolveMode` 提供三种解析策略：
