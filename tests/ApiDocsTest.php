@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/tools/check-api-docs.php';
 
 final class ApiDocsTest extends TestCase
 {
+    use TempRoot;
+
     public function testCurrentDocsAreInSync(): void
     {
         self::assertSame([], \collectApiDocErrors(dirname(__DIR__)));
@@ -17,7 +19,7 @@ final class ApiDocsTest extends TestCase
 
     public function testItDetectsMissingMethodDocumentation(): void
     {
-        $root = self::createDocsRoot();
+        $root = self::createApiDocsRoot();
 
         try {
             self::replaceInApiDoc($root, 'enum-enhance.md', '`names(): array`', '`names`');
@@ -26,13 +28,13 @@ final class ApiDocsTest extends TestCase
             self::assertNotEmpty($errors);
             self::assertStringContainsString('EnumEnhance::names()', implode("\n", $errors));
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testItDetectsSignatureDrift(): void
     {
-        $root = self::createDocsRoot();
+        $root = self::createApiDocsRoot();
 
         try {
             self::replaceInApiDoc($root, 'enum-enhance.md', '`hasName(string $name): bool`', '`hasName(string $label): bool`');
@@ -43,13 +45,13 @@ final class ApiDocsTest extends TestCase
             self::assertStringContainsString('EnumEnhance::hasName()', $message);
             self::assertStringContainsString('hasName(string $label): bool', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testItDetectsDefaultValueDrift(): void
     {
-        $root = self::createDocsRoot();
+        $root = self::createApiDocsRoot();
 
         try {
             self::replaceInApiDoc(
@@ -63,13 +65,13 @@ final class ApiDocsTest extends TestCase
             self::assertStringContainsString('默认值漂移', $message);
             self::assertStringContainsString('EnumEnhance::map()', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testItRequiresSmallEnumCases(): void
     {
-        $root = self::createDocsRoot();
+        $root = self::createApiDocsRoot();
 
         try {
             self::replaceInApiDoc($root, 'types.md', '| `KEEP` |', '| `KEEP_MODE` |');
@@ -77,13 +79,13 @@ final class ApiDocsTest extends TestCase
 
             self::assertStringContainsString('DuplicatePolicy 的枚举成员 KEEP 未出现', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testItRejectsUnknownEnumCase(): void
     {
-        $root = self::createDocsRoot();
+        $root = self::createApiDocsRoot();
 
         try {
             self::replaceInApiDoc($root, 'types.md', 'HttpStatusCode::NOT_FOUND', 'HttpStatusCode::NOT_A_REAL_CASE');
@@ -91,18 +93,15 @@ final class ApiDocsTest extends TestCase
 
             self::assertStringContainsString('未知枚举成员 HttpStatusCode::NOT_A_REAL_CASE', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
-    private static function createDocsRoot(): string
+    private static function createApiDocsRoot(): string
     {
-        $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-enums-api-' . bin2hex(random_bytes(6));
-        $apiDir = $root . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'api';
-        mkdir($apiDir, 0777, true);
-
+        $root = self::tempRoot('api-docs', 'docs/api');
         foreach (['index.md', 'enum-enhance.md', 'enum-i18n.md', 'types.md'] as $name) {
-            copy(dirname(__DIR__) . '/docs/api/' . $name, $apiDir . DIRECTORY_SEPARATOR . $name);
+            copy(dirname(__DIR__) . '/docs/api/' . $name, $root . '/docs/api/' . $name);
         }
 
         return $root;
@@ -115,16 +114,5 @@ final class ApiDocsTest extends TestCase
         self::assertNotFalse($content);
         self::assertStringContainsString($search, $content);
         file_put_contents($path, str_replace($search, $replace, $content));
-    }
-
-    private static function removeRoot(string $root): void
-    {
-        $apiDir = $root . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'api';
-        foreach (glob($apiDir . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
-            unlink($file);
-        }
-        rmdir($apiDir);
-        rmdir(dirname($apiDir));
-        rmdir($root);
     }
 }

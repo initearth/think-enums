@@ -10,9 +10,11 @@ require_once dirname(__DIR__) . '/tools/release-changelog.php';
 
 final class ChangelogTest extends TestCase
 {
+    use TempRoot;
+
     public function testPromotesUnreleasedAndSyncsDocs(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = self::createChangelogRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -41,13 +43,13 @@ MD);
             self::assertStringContainsString('compare/v1.1.0...HEAD', $changelog);
             self::assertTrue(\changelogDocsInSync($root));
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testRejectsEmptyUnreleased(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = self::createChangelogRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -64,13 +66,13 @@ MD);
             $this->expectExceptionMessage('Unreleased 段落为空');
             \changelogPromoteUnreleased($root, '1.1.0', '2026-12-05');
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testRejectsInvalidVersion(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = self::createChangelogRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -84,13 +86,13 @@ MD);
             $this->expectException(\InvalidArgumentException::class);
             \changelogPromoteUnreleased($root, 'next', '2026-12-05');
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testRejectsAlreadyReleasedVersion(): void
     {
-        $root = self::createRoot(<<<'MD'
+        $root = self::createChangelogRoot(<<<'MD'
 # Changelog
 
 ## [Unreleased]
@@ -111,7 +113,7 @@ MD);
             $this->expectExceptionMessage('已包含版本 1.1.0');
             \changelogPromoteUnreleased($root, '1.1.0', '2026-12-06');
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
@@ -123,23 +125,11 @@ MD);
         \changelogAssertVersion('next');
     }
 
-    private static function createRoot(string $changelog): string
+    private static function createChangelogRoot(string $changelog): string
     {
-        $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-enums-changelog-' . bin2hex(random_bytes(6));
-        mkdir($root . DIRECTORY_SEPARATOR . 'docs', 0777, true);
-        file_put_contents($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md', $changelog);
+        $root = self::tempRoot('changelog', 'docs');
+        self::writeTempFile($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md', $changelog);
 
         return $root;
-    }
-
-    private static function removeRoot(string $root): void
-    {
-        $docs = $root . DIRECTORY_SEPARATOR . 'docs';
-        foreach (glob($docs . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
-            unlink($file);
-        }
-        rmdir($docs);
-        unlink($root . DIRECTORY_SEPARATOR . 'CHANGELOG.md');
-        rmdir($root);
     }
 }

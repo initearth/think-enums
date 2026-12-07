@@ -197,32 +197,6 @@ final class EnumServiceTest extends TestCase
         }
     }
 
-    public function testDebugListenerReportsResolvedPathAndClears(): void
-    {
-        $previous = Container::getInstance();
-        $app = new App(dirname(__DIR__));
-        $events = [];
-        $service = new EnumService($app);
-        $service->setDebugListener(static function (string $event, array $context) use (&$events): void {
-            $events[] = [$event, $context];
-        });
-
-        try {
-            $service->register();
-            $app->make(EnumI18n::class);
-            $service->boot();
-            $app->event->trigger(HttpEnd::class);
-            $app->event->trigger(HttpEnd::class);
-
-            self::assertSame('resolve', $events[0][0] ?? null);
-            self::assertSame(rtrim($app->getAppPath() . 'lang', '/\\'), $events[0][1]['langPath'] ?? null);
-            self::assertSame(['clear', ['cleared' => true, 'count' => 1]], $events[1] ?? null);
-            self::assertSame(['clear', ['cleared' => true, 'count' => 2]], $events[2] ?? null);
-        } finally {
-            Container::setInstance($previous);
-        }
-    }
-
     public function testHttpEndEventClearsCacheWithRealEvent(): void
     {
         $previous = Container::getInstance();

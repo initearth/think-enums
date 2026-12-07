@@ -14,16 +14,6 @@ use think\Service;
  */
 final class EnumService extends Service
 {
-    /** @var null|\Closure(string, array<string, mixed>): void */
-    private ?\Closure $debugListener = null;
-
-    private int $clearCount = 0;
-
-    public function setDebugListener(?\Closure $listener): void
-    {
-        $this->debugListener = $listener;
-    }
-
     public function register(): void
     {
         $this->app->bind(EnumI18n::class, function (App $app): EnumI18n {
@@ -37,8 +27,6 @@ final class EnumService extends Service
                 : rtrim($app->getAppPath(), '/\\') . DIRECTORY_SEPARATOR . 'lang';
             $langPath = rtrim($langPath, '/\\');
 
-            $this->debug('resolve', ['langPath' => $langPath]);
-
             return new EnumI18n($app->make('lang'), $langPath);
         });
     }
@@ -46,24 +34,9 @@ final class EnumService extends Service
     public function boot(): void
     {
         $this->app->event->listen(HttpEnd::class, function (): void {
-            $exists = $this->app->exists(EnumI18n::class);
-            if ($exists) {
-                ++$this->clearCount;
+            if ($this->app->exists(EnumI18n::class)) {
                 $this->app->make(EnumI18n::class)->clear();
             }
-
-            $this->debug('clear', ['cleared' => $exists, 'count' => $this->clearCount]);
         });
-    }
-
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function debug(string $event, array $context): void
-    {
-        $listener = $this->debugListener;
-        if ($listener !== null) {
-            $listener($event, $context);
-        }
     }
 }

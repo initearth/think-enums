@@ -25,6 +25,7 @@ description: think-enums 各版本的变更记录与升级提示。
 - **破坏性**：删除 `EnumEnhance::guess()`/`tryGuess()`、`mapStrict()`、`optionsStrict()`；分别改用 `resolve()`/`tryResolve()` 与 `DuplicatePolicy::THROW`。
 - **破坏性**：移除未实现 `EnhancedEnum` 时的鸭子探测；自定义分组与内置文案必须显式实现契约。
 - **破坏性**：移除 `EnumI18n::langset()`；下游不再需要基于实例语言集自建缓存。
+- **破坏性**：删除仅用于测试的 `EnumService::setDebugListener()` 及配套调试计数；`HttpEnd` 清理行为保持不变。
 
 ## [1.4.0] - 2026-12-07
 

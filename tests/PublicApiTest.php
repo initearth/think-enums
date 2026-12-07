@@ -10,6 +10,8 @@ require_once dirname(__DIR__) . '/tools/check-public-api.php';
 
 final class PublicApiTest extends TestCase
 {
+    use TempRoot;
+
     public function testCurrentTablesAreInSync(): void
     {
         self::assertSame([], \publicApiCollectErrors(dirname(__DIR__)));
@@ -17,7 +19,7 @@ final class PublicApiTest extends TestCase
 
     public function testItDetectsReadmeDrift(): void
     {
-        $root = self::createRoot();
+        $root = self::createPublicApiRoot();
         try {
             self::replaceInFile(
                 $root . '/README.md',
@@ -29,13 +31,13 @@ final class PublicApiTest extends TestCase
             self::assertStringContainsString('README.md', $message);
             self::assertStringContainsString('不一致', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
     public function testItDetectsApiIndexDrift(): void
     {
-        $root = self::createRoot();
+        $root = self::createPublicApiRoot();
         try {
             self::replaceInFile(
                 $root . '/docs/api/index.md',
@@ -47,7 +49,7 @@ final class PublicApiTest extends TestCase
             self::assertStringContainsString('docs/api/index.md', $message);
             self::assertStringContainsString('不一致', $message);
         } finally {
-            self::removeRoot($root);
+            self::removeTempRoot($root);
         }
     }
 
@@ -66,10 +68,9 @@ final class PublicApiTest extends TestCase
         self::assertStringContainsString('文档不存在：docs/api/missing.md', $message);
     }
 
-    private static function createRoot(): string
+    private static function createPublicApiRoot(): string
     {
-        $root = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'think-enums-public-api-' . bin2hex(random_bytes(6));
-        mkdir($root . '/docs/api', 0777, true);
+        $root = self::tempRoot('public-api', 'docs/api');
         copy(dirname(__DIR__) . '/README.md', $root . '/README.md');
         foreach (glob(dirname(__DIR__) . '/docs/api/*.md') ?: [] as $file) {
             copy($file, $root . '/docs/api/' . basename($file));
@@ -84,27 +85,5 @@ final class PublicApiTest extends TestCase
         self::assertIsString($content);
         self::assertStringContainsString($search, $content);
         file_put_contents($path, str_replace($search, $replace, $content));
-    }
-
-    private static function removeRoot(string $root): void
-    {
-        if (!is_dir($root)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $file) {
-            if ($file->isDir()) {
-                rmdir($file->getPathname());
-            } else {
-                unlink($file->getPathname());
-            }
-        }
-
-        rmdir($root);
     }
 }
