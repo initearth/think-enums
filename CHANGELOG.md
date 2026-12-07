@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
 ### Added
 
 - `EnumI18n::langset(): string`：返回当前语言集，供下游基于本实例做结果缓存时构造完整缓存键，避免切换语言后命中旧语言文案。
@@ -137,7 +139,8 @@
 - `EnumEnhance` trait、`EnhancedEnum` 契约、`EnumI18n`、`EnumLabel` 门面、`EnumService`、`ResolveMode`、`HttpStatusCode` 与 `DuplicateValueException`。
 - VitePress 文档站与可复制的 `examples/` 示例。
 
-[Unreleased]: https://github.com/initearth/think-enums/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/initearth/think-enums/compare/v1.4.0...HEAD
 [1.3.0]: https://github.com/initearth/think-enums/releases/tag/v1.3.0
 [1.2.0]: https://github.com/initearth/think-enums/releases/tag/1.2.0
 [1.0.0]: https://github.com/initearth/think-enums/releases/tag/v1.0.0
+[1.4.0]: https://github.com/initearth/think-enums/releases/tag/v1.4.0
