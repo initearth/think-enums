@@ -6,7 +6,6 @@ namespace Initearth\ThinkEnums\support;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
-use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\i18n\EnumI18n;
 use Initearth\ThinkEnums\internal\EnumIndex;
@@ -142,15 +141,6 @@ trait EnumEnhance
     }
 
     /**
-     * 先按 name 匹配，再按 value 匹配；name 优先。
-     */
-    public static function tryGuess(int|string $key): ?static
-    {
-        return (is_string($key) ? self::tryFromName($key) : null)
-            ?? self::tryFromValue($key);
-    }
-
-    /**
      * @throws \ValueError 名称不存在时抛出
      */
     public static function fromName(string $name): static
@@ -174,43 +164,26 @@ trait EnumEnhance
     }
 
     /**
-     * 先按 name、再按 value 实例化 case，name 优先。
-     *
-     * 与 resolve(AUTO) 共用失败路径和异常文案。
-     *
-     * @throws \ValueError             未匹配时抛出
-     * @throws DuplicateValueException 值存在歧义时抛出
+     * 先按 name 匹配，再按 value 匹配；name 优先。
      */
-    public static function guess(int|string $key): static
+    public static function tryResolve(int|string $key): ?static
     {
-        return self::resolve($key, ResolveMode::AUTO);
-    }
-
-    public static function tryResolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): ?static
-    {
-        return match ($mode) {
-            ResolveMode::NAME  => is_string($key) ? self::tryFromName($key) : null,
-            ResolveMode::VALUE => self::tryFromValue($key),
-            ResolveMode::AUTO  => self::tryGuess($key),
-        };
+        return (is_string($key) ? self::tryFromName($key) : null)
+            ?? self::tryFromValue($key);
     }
 
     /**
-     * @throws \ValueError             未匹配或 NAME 模式收到非字符串时抛出
+     * @throws \ValueError             未匹配时抛出
      * @throws DuplicateValueException 值存在歧义时抛出
      */
-    public static function resolve(int|string $key, ResolveMode $mode = ResolveMode::AUTO): static
+    public static function resolve(int|string $key): static
     {
-        if ($mode === ResolveMode::NAME && !is_string($key)) {
-            throw new \ValueError("Name must be a string for enum \"" . static::class . '"');
-        }
-
-        return self::tryResolve($key, $mode) ?? self::resolveFailure($key, $mode);
+        return self::tryResolve($key) ?? self::resolveFailure($key);
     }
 
-    private static function resolveFailure(int|string $key, ResolveMode $mode): never
+    private static function resolveFailure(int|string $key): never
     {
-        if ($mode !== ResolveMode::NAME && self::hasAmbiguousValue($key)) {
+        if (self::hasAmbiguousValue($key)) {
             throw DuplicateValueException::forValue(static::class, $key);
         }
 
@@ -294,18 +267,6 @@ trait EnumEnhance
         );
 
         return $mapped;
-    }
-
-    /**
-     * map() 的严格版本：等价于 map(DuplicatePolicy::THROW)。
-     *
-     * @return array<int|string, static>
-     *
-     * @throws DuplicateValueException
-     */
-    public static function mapStrict(): array
-    {
-        return self::map(DuplicatePolicy::THROW);
     }
 
     /**
@@ -396,18 +357,6 @@ trait EnumEnhance
         );
 
         return $options;
-    }
-
-    /**
-     * options() 的严格版本：等价于 options(..., DuplicatePolicy::THROW)。
-     *
-     * @return list<array{label: string, value: int|string}>
-     *
-     * @throws DuplicateValueException
-     */
-    public static function optionsStrict(EnumI18n $i18n, string $group = EnhancedEnum::DEFAULT_GROUP): array
-    {
-        return self::options($i18n, $group, DuplicatePolicy::THROW);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
+use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
@@ -11,7 +12,7 @@ use Initearth\ThinkEnums\support\EnumEnhance;
  *
  * 用于锁定 tryLabel() 的契约：文案来源是「已配置」时，即使内容与回退值相同也应返回文案。
  */
-enum TitleCaseMessageEnum: int
+enum TitleCaseMessageEnum: int implements EnhancedEnum
 {
     use EnumEnhance;
 

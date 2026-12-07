@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Initearth\ThinkEnums\tests\fixtures;
 
+use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\support\EnumEnhance;
 
 /**
- * 只使用 trait、不实现 EnhancedEnum，验证 implements 自由。
+ * 显式实现契约的轻量枚举。
  */
-enum FreeEnum: int
+enum FreeEnum: int implements EnhancedEnum
 {
     use EnumEnhance;
 

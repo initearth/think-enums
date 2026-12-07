@@ -1,5 +1,5 @@
 ---
-description: EnhancedEnum、ResolveMode、DuplicatePolicy、HttpStatusCode 与包内异常类型参考。
+description: EnhancedEnum、DuplicatePolicy、HttpStatusCode 与包内异常类型参考。
 ---
 
 # 类型与异常
@@ -37,22 +37,6 @@ interface EnumLabeler
 ```
 
 `tryLabel()` 只返回语言包或枚举内置文案；未配置时返回 `null`，不返回 case 名回退值。
-
-## ResolveMode
-
-`Initearth\ThinkEnums\enums\ResolveMode` 提供三种解析策略：
-
-| 成员 | 行为 |
-| --- | --- |
-| `AUTO` | 先按 name，再按 value |
-| `NAME` | 仅按 name，且要求输入为字符串 |
-| `VALUE` | 仅按 backing value，严格区分类型 |
-
-```php
-use Initearth\ThinkEnums\enums\ResolveMode;
-
-UserType::resolve(1, ResolveMode::VALUE);
-```
 
 ## DuplicatePolicy
 

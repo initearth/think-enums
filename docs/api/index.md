@@ -17,7 +17,6 @@ description: think-enums 公开类型与 API 文档导航。
 | [EnumLabel](./enum-i18n.md) | `Initearth\ThinkEnums\facade\EnumLabel` | 静态门面 |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` | ThinkPHP 服务 |
 | [HttpStatusCode](./types.md) | `Initearth\ThinkEnums\enums\HttpStatusCode` | HTTP 状态码枚举 |
-| [ResolveMode](./types.md) | `Initearth\ThinkEnums\enums\ResolveMode` | 解析模式枚举 |
 | [DuplicatePolicy](./types.md) | `Initearth\ThinkEnums\enums\DuplicatePolicy` | 重复值策略枚举 |
 | [DuplicateValueException](./types.md) | `Initearth\ThinkEnums\exception\DuplicateValueException` | 重复值异常 |
 | [ThinkEnumsException](./types.md) | `Initearth\ThinkEnums\exception\ThinkEnumsException` | 包异常标记接口 |

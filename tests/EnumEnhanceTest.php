@@ -6,7 +6,6 @@ namespace Initearth\ThinkEnums\tests;
 
 use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
-use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
 use Initearth\ThinkEnums\exception\MissingLabelException;
@@ -95,12 +94,12 @@ final class EnumEnhanceTest extends TestCase
         TestIntEnum::fromValue('1');
     }
 
-    public function testGuessPrefersName(): void
+    public function testResolvePrefersName(): void
     {
-        self::assertSame(AmbiguousNameCollisionEnum::dup, AmbiguousNameCollisionEnum::guess('dup'));
+        self::assertSame(AmbiguousNameCollisionEnum::dup, AmbiguousNameCollisionEnum::resolve('dup'));
     }
 
-    public function testResolveMatrixKeepsGuessAndResolveEquivalent(): void
+    public function testResolveMatrix(): void
     {
         /** @var array<string, array{key: int|string, case: ?TestIntEnum}> $scenarios */
         $scenarios = [
@@ -112,32 +111,11 @@ final class EnumEnhanceTest extends TestCase
         ];
 
         foreach ($scenarios as $name => $scenario) {
-            $key = $scenario['key'];
+            $key      = $scenario['key'];
             $expected = $scenario['case'];
 
-            self::assertSame($expected, TestIntEnum::tryGuess($key), $name);
-            self::assertSame($expected, TestIntEnum::tryResolve($key, ResolveMode::AUTO), $name);
-
-            foreach ([ResolveMode::AUTO, ResolveMode::NAME, ResolveMode::VALUE] as $mode) {
-                $modeExpected = match ($mode) {
-                    ResolveMode::AUTO  => $expected,
-                    ResolveMode::NAME  => is_string($key) && $key === 'ADMIN' ? TestIntEnum::ADMIN : null,
-                    ResolveMode::VALUE => $key === 0 ? TestIntEnum::ADMIN : null,
-                };
-                $message = "$name/{$mode->value}";
-
-                self::assertSame($modeExpected, TestIntEnum::tryResolve($key, $mode), $message);
-
-                /** @var list<\Closure(): TestIntEnum> $calls */
-                $calls = $mode === ResolveMode::AUTO
-                    ? [
-                        static fn () => TestIntEnum::guess($key),
-                        static fn () => TestIntEnum::resolve($key, $mode),
-                    ]
-                    : [static fn () => TestIntEnum::resolve($key, $mode)];
-
-                $this->assertResolveOutcome($calls, $modeExpected, $message);
-            }
+            self::assertSame($expected, TestIntEnum::tryResolve($key), $name);
+            $this->assertResolveOutcome([static fn () => TestIntEnum::resolve($key)], $expected, $name);
         }
     }
 
@@ -164,28 +142,15 @@ final class EnumEnhanceTest extends TestCase
         }
     }
 
-    public function testResolveModes(): void
+    public function testResolveUsesValueForNumericStringBackingValue(): void
     {
-        self::assertSame(TestIntEnum::ADMIN, TestIntEnum::resolve('ADMIN'));
-        self::assertSame(TestIntEnum::ADMIN, TestIntEnum::resolve(0, ResolveMode::VALUE));
-        self::assertNull(TestIntEnum::tryResolve(0, ResolveMode::NAME));
+        self::assertSame(NumericStringEnum::ONE, NumericStringEnum::resolve('1'));
     }
 
-    public function testResolveThrowsForInvalidInput(): void
+    public function testResolveRejectsUnknownString(): void
     {
         $this->expectException(\ValueError::class);
-        TestIntEnum::resolve(0, ResolveMode::NAME);
-    }
-
-    public function testResolveNameRejectsUnknownString(): void
-    {
-        $this->expectException(\ValueError::class);
-        TestIntEnum::resolve('missing', ResolveMode::NAME);
-    }
-
-    public function testGuessResolvesNumericStringBackingValue(): void
-    {
-        self::assertSame(NumericStringEnum::ONE, NumericStringEnum::guess('1'));
+        TestIntEnum::resolve('missing');
     }
 
     public function testDuplicateValueIsAmbiguous(): void
@@ -193,9 +158,7 @@ final class EnumEnhanceTest extends TestCase
         self::assertTrue(DuplicateValueEnum::hasAmbiguousValue(1));
         self::assertFalse(DuplicateValueEnum::hasValue(1));
         self::assertNull(DuplicateValueEnum::tryFromValue(1));
-        self::assertNull(DuplicateValueEnum::tryGuess(1));
         self::assertNull(DuplicateValueEnum::tryResolve(1));
-        self::assertNull(DuplicateValueEnum::tryResolve(1, ResolveMode::VALUE));
 
         $this->expectException(DuplicateValueException::class);
         DuplicateValueEnum::fromValue(1);
@@ -226,42 +189,11 @@ final class EnumEnhanceTest extends TestCase
         self::assertStringContainsString('duplicate backing values: 1 (FIRST, SECOND)', $withNames->getMessage());
     }
 
-    public function testResolveAndGuessRejectAmbiguousValue(): void
+    public function testResolveRejectsAmbiguousValue(): void
     {
-        $calls = [
-            static fn () => DuplicateValueEnum::resolve(1),
-            static fn () => DuplicateValueEnum::resolve(1, ResolveMode::VALUE),
-            static fn () => DuplicateValueEnum::guess(1),
-        ];
-
-        foreach ($calls as $call) {
-            try {
-                $call();
-                self::fail('Expected DuplicateValueException');
-            } catch (DuplicateValueException $e) {
-                self::assertStringContainsString('duplicate backing value 1', $e->getMessage());
-            }
-        }
-    }
-
-    public function testGuessAndResolveAutoShareFailureMessage(): void
-    {
-        $messages = [];
-        foreach ([
-            static fn () => DuplicateValueEnum::guess(2),
-            static fn () => DuplicateValueEnum::resolve(2),
-        ] as $call) {
-            try {
-                $call();
-                self::fail('Expected ValueError');
-            } catch (\ValueError $e) {
-                $messages[] = $e->getMessage();
-            }
-        }
-
-        self::assertCount(2, $messages);
-        self::assertSame($messages[0], $messages[1]);
-        self::assertStringContainsString('is illegal for enum', $messages[0]);
+        $this->expectException(DuplicateValueException::class);
+        $this->expectExceptionMessage('duplicate backing value 1');
+        DuplicateValueEnum::resolve(1);
     }
 
     public function testDuplicateValueExceptionForValueCanIncludeDetails(): void
@@ -395,26 +327,30 @@ final class EnumEnhanceTest extends TestCase
         self::assertSame([], DuplicateValueEnum::options($this->i18n()));
     }
 
-    public function testStrictExportsRejectAmbiguousValues(): void
+    public function testThrowPolicyRejectsAmbiguousValues(): void
     {
         try {
-            DuplicateValueEnum::mapStrict();
-            self::fail('Expected DuplicateValueException from mapStrict()');
+            DuplicateValueEnum::map(DuplicatePolicy::THROW);
+            self::fail('Expected DuplicateValueException from map()');
         } catch (DuplicateValueException) {
         }
 
         try {
-            DuplicateValueEnum::optionsStrict($this->i18n());
-            self::fail('Expected DuplicateValueException from optionsStrict()');
+            DuplicateValueEnum::options($this->i18n(), EnhancedEnum::DEFAULT_GROUP, DuplicatePolicy::THROW);
+            self::fail('Expected DuplicateValueException from options()');
         } catch (DuplicateValueException) {
         }
 
-        self::assertSame([0 => TestIntEnum::ADMIN, 1 => TestIntEnum::MODERATOR, 2 => TestIntEnum::SUBSCRIBER], TestIntEnum::mapStrict());
+        self::assertSame([
+            0 => TestIntEnum::ADMIN,
+            1 => TestIntEnum::MODERATOR,
+            2 => TestIntEnum::SUBSCRIBER,
+        ], TestIntEnum::map(DuplicatePolicy::THROW));
         self::assertSame([
             ['label' => '管理员', 'value' => 0],
             ['label' => '主持人', 'value' => 1],
             ['label' => '订阅用户', 'value' => 2],
-        ], TestIntEnum::optionsStrict($this->i18n()));
+        ], TestIntEnum::options($this->i18n(), EnhancedEnum::DEFAULT_GROUP, DuplicatePolicy::THROW));
     }
 
     public function testValueKeyDistinguishesIntAndString(): void
@@ -511,9 +447,9 @@ final class EnumEnhanceTest extends TestCase
         self::assertSame('激活', $options[0]['label']);
     }
 
-    public function testTraitWorksWithoutInterface(): void
+    public function testTraitWorksWithExplicitContract(): void
     {
-        self::assertFalse($this->implementsInterface(FreeEnum::class, EnhancedEnum::class));
+        self::assertTrue($this->implementsInterface(FreeEnum::class, EnhancedEnum::class));
         self::assertSame([1, 2], FreeEnum::values());
         self::assertSame('One', FreeEnum::ONE->label($this->i18n()));
     }
@@ -528,7 +464,7 @@ final class EnumEnhanceTest extends TestCase
     {
         self::assertNull(TestIntEnum::tryFromName('missing'));
         self::assertNull(TestIntEnum::tryFromValue(99));
-        self::assertNull(TestIntEnum::tryGuess(99));
+        self::assertNull(TestIntEnum::tryResolve(99));
     }
 
     private function implementsInterface(string $class, string $interface): bool

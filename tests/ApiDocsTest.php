@@ -52,11 +52,16 @@ final class ApiDocsTest extends TestCase
         $root = self::createDocsRoot();
 
         try {
-            self::replaceInApiDoc($root, 'enum-enhance.md', 'ResolveMode::AUTO', 'ResolveMode::NAME');
+            self::replaceInApiDoc(
+                $root,
+                'enum-enhance.md',
+                'map(DuplicatePolicy $policy = DuplicatePolicy::SKIP)',
+                'map(DuplicatePolicy $policy = DuplicatePolicy::KEEP)'
+            );
             $message = implode("\n", \collectApiDocErrors($root));
 
             self::assertStringContainsString('默认值漂移', $message);
-            self::assertStringContainsString('EnumEnhance::tryResolve()', $message);
+            self::assertStringContainsString('EnumEnhance::map()', $message);
         } finally {
             self::removeRoot($root);
         }
@@ -67,10 +72,10 @@ final class ApiDocsTest extends TestCase
         $root = self::createDocsRoot();
 
         try {
-            self::replaceInApiDoc($root, 'types.md', '| `AUTO` |', '| `AUTO_MODE` |');
+            self::replaceInApiDoc($root, 'types.md', '| `KEEP` |', '| `KEEP_MODE` |');
             $message = implode("\n", \collectApiDocErrors($root));
 
-            self::assertStringContainsString('ResolveMode 的枚举成员 AUTO 未出现', $message);
+            self::assertStringContainsString('DuplicatePolicy 的枚举成员 KEEP 未出现', $message);
         } finally {
             self::removeRoot($root);
         }

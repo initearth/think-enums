@@ -14,7 +14,6 @@ use Initearth\ThinkEnums\tests\fixtures\DefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\DuplicateValueEnum;
 use Initearth\ThinkEnums\tests\fixtures\EmptyGroupEnum;
 use Initearth\ThinkEnums\tests\fixtures\InvalidDefaultMessageEnum;
-use Initearth\ThinkEnums\tests\fixtures\NonArrayDefaultMessageEnum;
 use Initearth\ThinkEnums\tests\fixtures\NoTranslationEnum;
 use Initearth\ThinkEnums\tests\fixtures\Other\TestIntEnum as OtherTestIntEnum;
 use Initearth\ThinkEnums\tests\fixtures\TestIntEnum;
@@ -322,24 +321,6 @@ final class EnumI18nTest extends TestCase
     public function testDefaultMessagesKeysAreCaseInsensitive(): void
     {
         self::assertSame('小写键就绪', $this->i18n()->label(EmptyGroupEnum::READY));
-    }
-
-    public function testNonArrayDefaultMessagesAreReported(): void
-    {
-        $entries = [];
-        $i18n = $this->i18n();
-        $i18n->setInvalidEntryListener(static function (array $entry) use (&$entries): void {
-            $entries[] = $entry;
-        });
-
-        self::assertSame('Ready', $i18n->label(NonArrayDefaultMessageEnum::READY));
-        self::assertSame([[
-            'langset' => 'zh-cn',
-            'group' => 'enums',
-            'class' => NonArrayDefaultMessageEnum::class,
-            'case' => 'READY',
-            'reason' => 'defaultMessages() 返回值不是数组',
-        ]], $entries);
     }
 
     public function testInvalidDefaultMessageValuesAreReported(): void

@@ -26,13 +26,13 @@ final class LabelResolver
             return $group;
         }
 
-        if (!method_exists($case, 'defaultGroup')) {
+        if (!$case instanceof EnhancedEnum) {
             return EnhancedEnum::DEFAULT_GROUP;
         }
 
-        $resolved = call_user_func([$case, 'defaultGroup']);
+        $resolved = $case->defaultGroup();
 
-        return is_string($resolved) && $resolved !== '' ? $resolved : EnhancedEnum::DEFAULT_GROUP;
+        return $resolved !== '' ? $resolved : EnhancedEnum::DEFAULT_GROUP;
     }
 
     /**
@@ -58,22 +58,11 @@ final class LabelResolver
      */
     public function fallback(\BackedEnum $case, string $group, string $langset): ?string
     {
-        if (!method_exists($case, 'defaultMessages')) {
+        if (!$case instanceof EnhancedEnum) {
             return null;
         }
 
-        $messages = call_user_func([$case, 'defaultMessages'], $group);
-        if (!is_array($messages)) {
-            $this->diagnostics->report([
-                'langset' => $langset,
-                'group'   => $group,
-                'class'   => $case::class,
-                'case'    => $case->name,
-                'reason'  => 'defaultMessages() 返回值不是数组',
-            ]);
-
-            return null;
-        }
+        $messages = $case->defaultMessages($group);
 
         $value = self::findDefaultMessage($messages, $case->name);
         if ($value !== null && (!is_string($value) || $value === '')) {

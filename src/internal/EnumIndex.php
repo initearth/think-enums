@@ -24,13 +24,11 @@ final class EnumIndex
      */
     public static function defaultGroup(string $class): string
     {
-        return self::$defaultGroups[$class] ??= (static function () use ($class): string {
-            $reflection = new \ReflectionClass($class);
+        if (!is_a($class, EnhancedEnum::class, true)) {
+            return EnhancedEnum::DEFAULT_GROUP;
+        }
 
-            return $reflection->hasConstant('DEFAULT_GROUP')
-                ? (string) $reflection->getConstant('DEFAULT_GROUP')
-                : EnhancedEnum::DEFAULT_GROUP;
-        })();
+        return self::$defaultGroups[$class] ??= (string) (new \ReflectionClass($class))->getConstant('DEFAULT_GROUP');
     }
 
     /** @var list<\BackedEnum> */

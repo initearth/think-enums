@@ -11,6 +11,21 @@ description: think-enums 各版本的变更记录与升级提示。
 
 ## [Unreleased]
 
+### Added
+
+- `Initearth\ThinkEnums\contract\EnumLabeler`：由 `EnumI18n` 直接实现，统一以 `tryLabel()` 返回真实配置文案。
+
+### Changed
+
+- `EnumI18n` 拆分为 `TranslationSource`、`SnapshotStore`、`LabelCache`、`LabelResolver` 与 `DiagnosticSink` 五个内部协作者；`label()` 与 `tryLabel()` 共用可缓存 `null` 的结果缓存。
+
+### Removed
+
+- **破坏性**：删除 `ResolveMode` 枚举以及 `EnumEnhance::resolve()`/`tryResolve()` 的模式参数；解析统一为 name 优先、value 次之。
+- **破坏性**：删除 `EnumEnhance::guess()`/`tryGuess()`、`mapStrict()`、`optionsStrict()`；分别改用 `resolve()`/`tryResolve()` 与 `DuplicatePolicy::THROW`。
+- **破坏性**：移除未实现 `EnhancedEnum` 时的鸭子探测；自定义分组与内置文案必须显式实现契约。
+- **破坏性**：移除 `EnumI18n::langset()`；下游不再需要基于实例语言集自建缓存。
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

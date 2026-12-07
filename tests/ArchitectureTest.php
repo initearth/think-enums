@@ -36,7 +36,6 @@ final class ArchitectureTest extends TestCase
         $files = [
             __DIR__ . '/../src/contract/EnhancedEnum.php',
             __DIR__ . '/../src/support/EnumEnhance.php',
-            __DIR__ . '/../src/enums/ResolveMode.php',
             __DIR__ . '/../src/exception/DuplicateValueException.php',
             __DIR__ . '/../src/enums/HttpStatusCode.php',
             __DIR__ . '/../src/internal/EnumIndex.php',

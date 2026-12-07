@@ -128,7 +128,6 @@ int(1)
 | `EnumLabel` | `Initearth\ThinkEnums\facade\EnumLabel` |
 | `EnumService` | `Initearth\ThinkEnums\service\EnumService` |
 | `HttpStatusCode` | `Initearth\ThinkEnums\enums\HttpStatusCode` |
-| `ResolveMode` | `Initearth\ThinkEnums\enums\ResolveMode` |
 | `DuplicatePolicy` | `Initearth\ThinkEnums\enums\DuplicatePolicy` |
 | `DuplicateValueException` | `Initearth\ThinkEnums\exception\DuplicateValueException` |
 | `ThinkEnumsException` | `Initearth\ThinkEnums\exception\ThinkEnumsException` |

@@ -6,7 +6,6 @@ use Initearth\ThinkEnums\contract\EnhancedEnum;
 use Initearth\ThinkEnums\contract\EnumLabeler;
 use Initearth\ThinkEnums\enums\DuplicatePolicy;
 use Initearth\ThinkEnums\enums\HttpStatusCode;
-use Initearth\ThinkEnums\enums\ResolveMode;
 use Initearth\ThinkEnums\exception\DuplicateValueException;
 use Initearth\ThinkEnums\exception\InvalidTranslationEntryException;
 use Initearth\ThinkEnums\exception\MissingLabelException;
@@ -64,12 +63,6 @@ function publicApiTypes(): array
             'class' => HttpStatusCode::class,
             'doc' => 'docs/api/types.md',
             'summary' => 'HTTP 状态码枚举',
-            'link' => './types.md',
-        ],
-        [
-            'class' => ResolveMode::class,
-            'doc' => 'docs/api/types.md',
-            'summary' => '解析模式枚举',
             'link' => './types.md',
         ],
         [
